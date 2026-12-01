@@ -98,7 +98,9 @@
           <span class="chip warn" th:if="${!o.completeTotal()}">Costos pendientes</span>
           <span class="chip" th:classappend="${o.dataKind().name() == 'REAL'} ? ' real' : ' demo'" th:text="${o.dataKind()}">DEMO</span>
          </div>
-         <button class="fav" type="button" aria-label="Guardar"><span class="b"></span><svg class="ic"><use href="#i-heart"/></svg></button>
+         <button class="fav" type="button" aria-label="Guardar en favoritos"
+                 th:attr="data-fav-key=${g.groupKey()}"
+                 th:classappend="${favoriteKeys.contains(g.groupKey())} ? ' on'"><span class="b"></span><svg class="ic"><use href="#i-heart"/></svg></button>
          <img th:if="${!#strings.isEmpty(o.imageUrl())}" th:src="${o.imageUrl()}" th:alt="${o.title()}">
         </div>
         <h3 th:text="${o.title()}">Título</h3>

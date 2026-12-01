@@ -8,6 +8,15 @@
 <main class="page"><div class="wrap" th:if="${group != null}">
  <nav class="crumb" aria-label="Ruta"><a th:href="@{/}">Inicio</a><svg class="ic"><use href="#i-chevr"/></svg><a th:href="@{/resultados}">Resultados</a><svg class="ic"><use href="#i-chevr"/></svg><span th:text="${group.canonicalTitle()}">Producto</span></nav>
 
+ <div class="banner ok" style="margin-top:16px" th:if="${accountSuccess != null}">
+  <svg class="ic"><use href="#i-check"/></svg>
+  <span th:text="${accountSuccess}">Acción completada</span>
+ </div>
+ <div class="banner bad" style="margin-top:16px" th:if="${accountError != null}">
+  <svg class="ic"><use href="#i-alert"/></svg>
+  <span th:text="${accountError}">Error</span>
+ </div>
+
  <div class="pdp">
   <div class="gal rv">
    <div class="main">
@@ -59,6 +68,17 @@
     <a class="btn btn-p lg grow" th:href="${group.bestOffer().productUrl()}" target="_blank" rel="noopener noreferrer">
      <span th:text="'Ir a ' + ${group.bestOffer().storeName()}">Ir a la tienda</span> <svg class="ic sm"><use href="#i-ext"/></svg>
     </a>
+    <form th:if="${isAuthenticated}" th:action="@{/favoritos/toggle}" method="post" style="display:inline">
+     <input type="hidden" name="groupKey" th:value="${group.groupKey()}">
+     <input type="hidden" name="redirect" th:value="'/producto/' + ${group.groupKey()} + '?currency=' + ${currency}">
+     <button class="btn btn-s lg" type="submit">
+      <svg class="ic"><use href="#i-heart"/></svg>
+      <span th:text="${favoriteKeys.contains(group.groupKey())} ? 'En favoritos' : 'Favorito'">Favorito</span>
+     </button>
+    </form>
+    <a th:if="${!isAuthenticated}" class="btn btn-s lg" th:href="@{/entrar}">
+     <svg class="ic"><use href="#i-heart"/></svg>Favorito
+    </a>
     <button class="btn btn-s lg" type="button" data-modal="m-alert"><svg class="ic"><use href="#i-bell"/></svg>Crear alerta</button>
     <a class="btn btn-s lg" th:href="@{/asistente(q='¿Conviene comprar ' + ${group.canonicalTitle()} + '?')}"><svg class="ic"><use href="#i-spark"/></svg>Preguntar a IA</a>
    </div>
@@ -89,6 +109,7 @@
       <b th:text="${o.storeName()}">Tienda</b>
       <small th:text="${o.availability() + ' · ' + #temporals.format(o.fetchedAt(), 'dd/MM HH:mm')}">Estado</small>
       <span class="chip" style="margin-top:6px" th:classappend="${o.dataKind().name() == 'REAL'} ? ' real' : ' demo'" th:text="${o.dataKind()}">DEMO</span>
+      <span class="chip warn" style="margin-top:6px" th:if="${o.stale()}">Desactualizada (&gt;24 h)</span>
      </div>
     </div>
     <div class="k"><small>Publicado</small><b th:text="${o.originalPrice()}">$ 0</b></div>
@@ -142,11 +163,26 @@
 
 <div class="modal" id="m-alert" role="dialog" aria-modal="true" aria-labelledby="ma-t" th:if="${group != null}">
  <div class="mh"><div><h3 id="ma-t">Crear alerta de precio</h3><p class="mut" style="font-size:14px;margin-top:4px" th:text="${group.canonicalTitle()}">Producto</p></div><button class="ibtn" type="button" data-close aria-label="Cerrar"><svg class="ic"><use href="#i-x"/></svg></button></div>
- <div class="mb stack-v" style="--g:16px">
-  <div class="field"><label for="tp">Avísame cuando baje de (COP)</label><input class="input num" id="tp" th:value="'$ ' + ${#numbers.formatDecimal(group.bestOffer().totalInTarget().amount, 0, 'POINT', 0, 'COMMA')}"></div>
-  <label class="check"><input type="checkbox" checked>Solo ofertas con total completo</label>
+ <form th:if="${isAuthenticated}" th:action="@{/alertas}" method="post">
+  <input type="hidden" name="groupKey" th:value="${group.groupKey()}">
+  <input type="hidden" name="currency" th:value="${currency}">
+  <input type="hidden" name="redirect" th:value="'/producto/' + ${group.groupKey()} + '?currency=' + ${currency}">
+  <div class="mb stack-v" style="--g:16px">
+   <div class="field">
+    <label for="tp" th:text="'Avísame cuando baje de (' + ${currency} + ')'">Avísame cuando baje de (COP)</label>
+    <input class="input num" id="tp" name="targetPrice" required
+           th:value="${#numbers.formatDecimal(group.bestOffer().totalInTarget().amount, 0, 'NONE', currency == 'USD' ? 2 : 0, 'POINT')}">
+    <span class="hint">Si el precio actual ya está en o por debajo de tu objetivo, recibirás la notificación de inmediato.</span>
+   </div>
+  </div>
+  <div class="mf"><button class="btn btn-q" type="button" data-close>Cancelar</button><button class="btn btn-p" type="submit">Crear alerta</button></div>
+ </form>
+ <div th:if="${!isAuthenticated}">
+  <div class="mb stack-v" style="--g:12px">
+   <p class="mut">Necesitas iniciar sesión para guardar alertas de precio y recibir avisos en tu cuenta.</p>
+  </div>
+  <div class="mf"><button class="btn btn-q" type="button" data-close>Cancelar</button><a class="btn btn-p" th:href="@{/entrar}">Iniciar sesión</a></div>
  </div>
- <div class="mf"><button class="btn btn-q" type="button" data-close>Cancelar</button><button class="btn btn-p" type="button" data-close data-toast="Alerta registrada en tu cuenta." data-toast-icon="bell">Crear alerta</button></div>
 </div>
 
 <th:block th:replace="~{fragments/layout :: footer('producto')}"></th:block>

@@ -5,6 +5,8 @@
 <head th:fragment="head(title, pageCss)">
  <meta charset="utf-8">
  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+ <meta name="_csrf" th:if="${_csrf != null}" th:content="${_csrf.token}">
+ <meta name="_csrf_header" th:if="${_csrf != null}" th:content="${_csrf.headerName}">
  <title th:text="${title}">SAMP · Sistema Automatizado de Mejores Precios</title>
  <link rel="preconnect" href="https://fonts.googleapis.com">
  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -47,7 +49,9 @@
    <div class="r">
     <a class="ibtn hide-m tip" data-tip="Escanear código" th:href="@{/escanear}" aria-label="Escanear código"><svg class="ic"><use href="#i-barcode"/></svg></a>
     <a class="ibtn hide-m tip" data-tip="Favoritos" th:href="@{/cuenta#favoritos}" aria-label="Favoritos"><svg class="ic"><use href="#i-heart"/></svg></a>
-    <a class="cur hide-m" th:href="@{/resultados(currency='COP')}" aria-label="Moneda"><svg class="ic sm"><use href="#i-globe"/></svg>COP</a>
+    <a class="cur hide-m" th:href="@{/resultados(currency=${preferredCurrency == 'USD' ? 'COP' : 'USD'})}" aria-label="Cambiar moneda">
+     <svg class="ic sm"><use href="#i-globe"/></svg><span th:text="${preferredCurrency}">COP</span>
+    </a>
     <a class="btn btn-p sm" th:if="${!isAuthenticated}" th:href="@{/entrar}"><svg class="ic sm"><use href="#i-user"/></svg>Entrar</a>
     <button class="ibtn" type="button" th:if="${isAuthenticated}" data-pop="p-user" aria-label="Tu cuenta" style="margin-left:4px">
      <span class="avatar" th:text="${currentUserInitials}">US</span>
@@ -95,6 +99,7 @@
   <div class="msep"></div>
   <a class="mi" th:href="@{/cuenta#favoritos}"><svg class="ic"><use href="#i-heart"/></svg>Favoritos</a>
   <a class="mi" th:href="@{/cuenta#alertas}"><svg class="ic"><use href="#i-bell"/></svg>Alertas de precio</a>
+  <a class="mi" th:href="@{/cuenta#notificaciones}"><svg class="ic"><use href="#i-mail"/></svg>Notificaciones<span class="end chip blue" th:if="${unreadNotificationsCount > 0}" th:text="${unreadNotificationsCount}" style="height:20px;font-size:11px">1</span></a>
   <a class="mi" th:href="@{/cuenta#armados}"><svg class="ic"><use href="#i-spark"/></svg>Mis armados IA</a>
   <a class="mi" th:href="@{/cuenta#preferencias}"><svg class="ic"><use href="#i-gear"/></svg>Preferencias</a>
   <th:block th:if="${isAdmin}">
@@ -160,7 +165,7 @@
    </div>
    <div class="bt">
     <span>© 2026 SAMP · Sistema Automatizado de Mejores Precios. SAMP no vende productos ni procesa pagos.</span>
-    <span>Moneda de referencia: USD · Visualización: COP</span>
+    <span th:if="${usdCopRate != null}" th:text="'Tasa informativa: 1 USD = $ ' + ${#numbers.formatDecimal(usdCopRate.rate(), 0, 'POINT', 0, 'COMMA')} + ' COP (' + ${usdCopRate.source()} + ' · ' + ${#temporals.format(usdCopRate.fetchedAt(), 'dd/MM/yyyy')} + ')'">Moneda de referencia: USD · Visualización: COP</span>
    </div>
   </div>
  </footer>

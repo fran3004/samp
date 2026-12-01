@@ -7,9 +7,9 @@
  <aside class="sb" aria-label="Administración">
   <a class="logo" th:href="@{/}"><svg><use href="#logo"/></svg><span>SAMP<small>ADMINISTRACIÓN</small></span></a>
   <a href="#resumen" data-nav="resumen"><svg class="ic"><use href="#i-act"/></svg>Resumen</a>
-  <div class="grp">Datos</div>
-  <a href="#tiendas" data-nav="tiendas"><svg class="ic"><use href="#i-cart"/></svg>Tiendas (5)</a>
-  <a href="#usuarios" data-nav="usuarios"><svg class="ic"><use href="#i-users"/></svg>Usuarios</a>
+  <div class="grp">Gestión</div>
+  <a href="#tiendas" data-nav="tiendas"><svg class="ic"><use href="#i-cart"/></svg>Tiendas y conectores</a>
+  <a href="#usuarios" data-nav="usuarios"><svg class="ic"><use href="#i-users"/></svg>Usuarios y roles</a>
   <a href="#ia" data-nav="ia"><svg class="ic"><use href="#i-spark"/></svg>Asistente IA</a>
   <div class="env">
    <div class="row" style="--g:8px"><span class="sdot ok pulse"></span><b th:text="${dbBacked} ? 'Supabase Conectado' : 'Modo Local (sin BD)'">SAMP Activo</b></div>
@@ -24,23 +24,67 @@
    <b class="disp" style="font-size:18px">Panel de Administración SAMP</b>
    <div class="row" style="margin-left:auto;--g:10px">
     <a class="btn btn-q sm" th:href="@{/}">← Inicio</a>
-    <a class="btn btn-s sm" th:href="@{/resultados(live='true')}"><svg class="ic sm"><use href="#i-refresh"/></svg>Probar scraping en vivo</a>
+    <form th:action="@{/admin/tasas/actualizar}" method="post" style="display:inline">
+     <button type="submit" class="btn btn-q sm">Actualizar USD/COP</button>
+    </form>
+    <form th:action="@{/admin/ingesta/ejecutar}" method="post" id="admin-ingest-form" style="display:inline">
+     <button type="submit" id="btn-run-ingest" class="btn btn-p sm"><svg class="ic sm"><use href="#i-refresh"/></svg><span>Ejecutar ingesta ahora</span></button>
+    </form>
     <span class="avatar" th:text="${currentUserInitials}">AD</span>
    </div>
   </header>
 
   <div class="cnt">
+   <div class="banner ok" style="margin-bottom:20px" th:if="${adminSuccess != null}">
+    <svg class="ic"><use href="#i-check"/></svg>
+    <span th:text="${adminSuccess}">Cambio aplicado</span>
+   </div>
+   <div class="banner bad" style="margin-bottom:20px" th:if="${adminError != null}">
+    <svg class="ic"><use href="#i-alert"/></svg>
+    <span th:text="${adminError}">Error</span>
+   </div>
+
+   <!-- BARRA DE PROGRESO REAL DE INGESTA EN VIVO -->
+   <div class="ing-card panel" id="ingest-progress-card" hidden aria-live="polite">
+    <div class="row between wrapf" style="--g:12px">
+     <div class="row" style="--g:10px">
+      <span class="sdot ok pulse" id="ing-dot"></span>
+      <b class="disp" style="font-size:16px" id="ing-title">Ingesta en progreso</b>
+      <span class="chip blue mono" id="ing-status-chip">RUNNING</span>
+     </div>
+     <div class="row" style="--g:14px">
+      <span class="mut mono" style="font-size:13px" id="ing-elapsed">0.0 s</span>
+      <b class="num disp" style="font-size:18px;color:var(--act)" id="ing-pct">0%</b>
+     </div>
+    </div>
+    <div class="ing-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="ing-bar-role">
+     <div class="ing-fill active" id="ing-fill" style="width:0%"></div>
+    </div>
+    <div class="mut" style="font-size:13px" id="ing-msg">Preparando conectores...</div>
+    <div class="ing-stores" id="ing-stores"></div>
+   </div>
+
+   <!-- RESUMEN -->
    <section data-view="resumen">
     <div class="vh"><div><h1>Resumen de plataforma</h1><p class="mut">Control exclusivo para perfil ADMIN</p></div></div>
     <div class="kpis">
-     <div class="kpi"><small>Tiendas Colombia</small><b class="num" th:text="${storeStatuses.size()}">5</b><span class="mut" style="font-size:13px">Con respaldo DEMO</span></div>
+     <div class="kpi"><small>Tiendas Colombia</small><b class="num" th:text="${adminStores.size()}">5</b><span class="mut" style="font-size:13px">Con respaldo DEMO</span></div>
      <div class="kpi"><small>Ofertas indexadas</small><b class="num" th:text="${totalOffers}">0</b><span class="mut" style="font-size:13px">Transparencia total</span></div>
      <div class="kpi"><small>Usuarios registrados</small><b class="num" th:text="${users.size()}">2</b><span class="mut" style="font-size:13px">Roles ADMIN / REGISTERED</span></div>
-     <div class="kpi"><small>Herramientas IA</small><b class="num" th:text="${toolsCount}">10</b><span class="mut" style="font-size:13px">Solo lectura</span></div>
+     <div class="kpi"><small>Proveedor IA</small><b class="mono" th:text="${aiStatus.activeProvider()}">mock</b><span class="mut" style="font-size:13px" th:text="${toolsCount + ' herramientas solo lectura'}">10 herramientas</span></div>
+    </div>
+    <div class="banner info" style="margin-bottom:20px" th:if="${usdCopRate != null}">
+     <svg class="ic"><use href="#i-globe"/></svg>
+     <div>
+      <b>Tasa vigente USD/COP:</b>
+      <span class="mono" th:text="'1 USD = $ ' + ${#numbers.formatDecimal(usdCopRate.rate(), 0, 'POINT', 2, 'COMMA')} + ' COP'">4.250 COP</span>
+      · Fuente: <b th:text="${usdCopRate.source()}">TRM</b>
+      · Fecha: <span class="mono" th:text="${#temporals.format(usdCopRate.fetchedAt(), 'dd/MM/yyyy HH:mm')}">Hoy</span>
+     </div>
     </div>
     <div class="tw">
      <table class="tbl">
-      <thead><tr><th>Tienda</th><th>Código</th><th>Origen</th><th>Ofertas</th><th>Estado</th></tr></thead>
+      <thead><tr><th>Tienda</th><th>Código</th><th>Origen</th><th>Ofertas</th><th>Estado actual</th></tr></thead>
       <tbody>
        <tr th:each="st : ${storeStatuses}">
         <td><b th:text="${st.storeName()}">Tienda</b></td>
@@ -54,28 +98,93 @@
     </div>
    </section>
 
+   <!-- TIENDAS Y CONECTORES -->
    <section data-view="tiendas" hidden>
-    <div class="vh"><div><h1>Tiendas y conectores</h1><p class="mut">Prioridad 1: Scraping respetando robots.txt · Prioridad 2: Catálogo respaldo DEMO</p></div></div>
+    <div class="vh"><div><h1>Tiendas configuradas</h1><p class="mut">Activa o pausa tiendas y define su marca transparente REAL / DEMO</p></div></div>
+    <div class="tw" style="margin-bottom:28px">
+     <table class="tbl">
+      <thead><tr><th>Tienda</th><th>Código</th><th>Estado</th><th>Origen</th><th>Acciones</th></tr></thead>
+      <tbody>
+       <tr th:each="s : ${adminStores}">
+        <td><b th:text="${s.name()}">Tienda</b><div class="mut" style="font-size:12px" th:text="${s.baseUrl()}">URL</div></td>
+        <td class="mono" th:text="${s.code()}">CODE</td>
+        <td>
+         <span class="chip real" th:if="${s.active()}">Activa</span>
+         <span class="chip bad" th:if="${!s.active()}">Pausada</span>
+        </td>
+        <td>
+         <span class="chip" th:classappend="${s.dataKind().name() == 'REAL'} ? ' real' : ' demo'" th:text="${s.dataKind()}">DEMO</span>
+        </td>
+        <td>
+         <div class="row wrapf" style="--g:8px">
+          <form th:action="@{'/admin/tiendas/' + ${s.code()} + '/estado'}" method="post">
+           <button type="submit" class="btn btn-s sm" th:text="${s.active()} ? 'Pausar' : 'Activar'">Pausar</button>
+          </form>
+          <form th:action="@{'/admin/tiendas/' + ${s.code()} + '/origen'}" method="post">
+           <input type="hidden" name="dataKind" th:value="${s.dataKind().name() == 'REAL' ? 'DEMO' : 'REAL'}">
+           <button type="submit" class="btn btn-q sm" th:text="${s.dataKind().name() == 'REAL'} ? 'Cambiar a DEMO' : 'Cambiar a REAL'">Cambiar origen</button>
+          </form>
+         </div>
+        </td>
+       </tr>
+      </tbody>
+     </table>
+    </div>
+
+    <div class="vh"><div><h2>Conectores y disyuntor (Circuit Breaker)</h2><p class="mut">Prioridad 1: Scraping respetando robots.txt · Prioridad 2: Catálogo respaldo DEMO</p></div></div>
     <div class="tw">
      <table class="tbl">
-      <thead><tr><th>Tienda</th><th>Código</th><th>Modo efectivo</th><th>Estado de ejecución</th></tr></thead>
+      <thead><tr><th>Tienda</th><th>Conector</th><th>Tipo</th><th>Prioridad</th><th>Circuito</th><th>Estado</th><th>Acción</th></tr></thead>
       <tbody>
-       <tr th:each="st : ${storeStatuses}">
-        <td><b th:text="${st.storeName()}">Tienda</b></td>
-        <td class="mono" th:text="${st.storeCode()}">CODE</td>
-        <td><span class="chip" th:classappend="${st.dataKind().name() == 'REAL'} ? ' real' : ' demo'" th:text="${st.dataKind()}">DEMO</span></td>
-        <td th:text="${st.note()}">Nota</td>
+       <tr th:each="c : ${adminConnectors}">
+        <td th:text="${c.storeName()}">Tienda</td>
+        <td class="mono" style="font-size:12px" th:text="${c.connectorType()}">Connector</td>
+        <td><span class="chip line" th:text="${c.kind()}">SCRAPER</span></td>
+        <td class="num" th:text="${c.priority()}">1</td>
+        <td><span class="chip" th:classappend="${c.circuitState().name() == 'CLOSED'} ? ' real' : ' warn'" th:text="${c.circuitState()}">CLOSED</span></td>
+        <td>
+         <span class="chip real" th:if="${c.enabled()}">Habilitado</span>
+         <span class="chip bad" th:if="${!c.enabled()}">Deshabilitado</span>
+        </td>
+        <td>
+         <form th:action="@{'/admin/conectores/' + ${c.id()} + '/estado'}" method="post">
+          <button type="submit" class="btn btn-q sm" th:text="${c.enabled()} ? 'Deshabilitar' : 'Habilitar'">Toggle</button>
+         </form>
+        </td>
+       </tr>
+      </tbody>
+     </table>
+    </div>
+
+    <div class="vh" style="margin-top:28px"><div><h2>Ejecuciones recientes de ingesta</h2><p class="mut">Trazabilidad de <code>connector_executions</code>, completitud y calidad de datos</p></div></div>
+    <div class="banner info" id="recent-executions-empty" th:hidden="${!#lists.isEmpty(recentExecutions)}">
+     <svg class="ic"><use href="#i-info"/></svg>
+     <div>Aún no se registran ejecuciones en esta sesión. Pulsa <b>Ejecutar ingesta ahora</b> en la barra superior para probar el pipeline completo.</div>
+    </div>
+    <div class="tw" id="recent-executions-wrap" th:hidden="${#lists.isEmpty(recentExecutions)}">
+     <table class="tbl">
+      <thead><tr><th>Tienda</th><th>Conector</th><th>Estado</th><th>Origen</th><th>Ofertas</th><th>Completitud</th><th>Detalle</th></tr></thead>
+      <tbody id="recent-executions-body">
+       <tr th:each="ex : ${recentExecutions}">
+        <td><b th:text="${ex.storeName()}">Tienda</b></td>
+        <td class="mono" style="font-size:12px" th:text="${ex.connectorType()}">Connector</td>
+        <td><span class="chip" th:classappend="${ex.status() == 'SUCCESS'} ? ' real' : (${ex.status() == 'PARTIAL'} ? ' warn' : ' bad')" th:text="${ex.status()}">SUCCESS</span></td>
+        <td class="mono" style="font-size:12px" th:text="${ex.trigger() + ' / ' + ex.runner()}">MANUAL</td>
+        <td class="num" th:text="${ex.itemsFetched()}">0</td>
+        <td class="num" th:text="${ex.completenessPct() + '%'}">100%</td>
+        <td style="font-size:13px" th:text="${ex.note()}">OK</td>
        </tr>
       </tbody>
      </table>
     </div>
    </section>
 
+   <!-- USUARIOS -->
    <section data-view="usuarios" hidden>
     <div class="vh"><div><h1>Usuarios y roles</h1><p class="mut">Control de acceso basado en perfiles (VISITOR, REGISTERED, ADMIN)</p></div></div>
     <div class="tw">
      <table class="tbl">
-      <thead><tr><th>ID</th><th>Nombre</th><th>Correo</th><th>Roles</th><th>Estado</th></tr></thead>
+      <thead><tr><th>ID</th><th>Nombre</th><th>Correo</th><th>Roles</th><th>Estado</th><th>Acciones</th></tr></thead>
       <tbody>
        <tr th:each="u : ${users}">
         <td class="mono" th:text="${u.id}">1</td>
@@ -83,20 +192,53 @@
         <td th:text="${u.email}">correo</td>
         <td><span class="chip blue" th:each="r : ${u.roles}" th:text="${r.name}" style="margin-right:4px">ROLE</span></td>
         <td><span class="chip real" th:if="${u.enabled}">Activo</span><span class="chip bad" th:if="${!u.enabled}">Desactivado</span></td>
+        <td>
+         <div class="row wrapf" style="--g:8px" th:if="${u.email != currentUserEmail}">
+          <form th:action="@{'/admin/usuarios/' + ${u.id} + '/estado'}" method="post">
+           <button type="submit" class="btn btn-s sm" th:text="${u.enabled} ? 'Desactivar' : 'Reactivar'">Estado</button>
+          </form>
+          <form th:action="@{'/admin/usuarios/' + ${u.id} + '/rol'}" method="post">
+           <button type="submit" class="btn btn-q sm" th:text="${u.hasRole('ADMIN')} ? 'Quitar ADMIN' : 'Hacer ADMIN'">Rol</button>
+          </form>
+         </div>
+         <span class="mut" style="font-size:12px" th:if="${u.email == currentUserEmail}">Sesión actual</span>
+        </td>
        </tr>
       </tbody>
      </table>
     </div>
    </section>
 
+   <!-- IA -->
    <section data-view="ia" hidden>
-    <div class="vh"><div><h1>Configuración de Asistente IA</h1><p class="mut">Intercambiable entre MockProvider y Gemini mediante configuración</p></div></div>
-    <div class="banner info"><svg class="ic"><use href="#i-spark"/></svg><div>Las <b>10 herramientas de solo lectura</b> están activas con guardrails contra prompt injection y validación de salida.</div></div>
+    <div class="vh"><div><h1>Configuración de Asistente IA</h1><p class="mut">Intercambiable dinámicamente entre MockProvider y Google Gemini (RF-26)</p></div></div>
+    <div class="banner info" style="margin-bottom:20px"><svg class="ic"><use href="#i-spark"/></svg><div>Las <b>10 herramientas de solo lectura</b> están activas con guardrails (preservando códigos GTIN) y validación de salida.</div></div>
+    <div class="panel" style="padding:20px;max-width:560px">
+     <div class="row between" style="margin-bottom:14px">
+      <span>Proveedor activo:</span>
+      <span class="chip teal mono" th:text="${aiStatus.activeProvider()}">mock</span>
+     </div>
+     <div class="row between" style="margin-bottom:20px">
+      <span>Clave GEMINI_API_KEY:</span>
+      <span class="chip real" th:if="${aiStatus.geminiKeyConfigured()}">Configurada</span>
+      <span class="chip warn" th:if="${!aiStatus.geminiKeyConfigured()}">No configurada</span>
+     </div>
+     <form th:action="@{/admin/ia/proveedor}" method="post" class="stack-v" style="--g:12px">
+      <div class="field">
+       <label for="ai-prov-sel">Seleccionar proveedor activo</label>
+       <select class="input" id="ai-prov-sel" name="provider">
+        <option value="mock" th:selected="${aiStatus.activeProvider() == 'mock'}">MockAiProvider (local determinístico)</option>
+        <option value="gemini" th:selected="${aiStatus.activeProvider() == 'gemini'}">Google Gemini (requiere GEMINI_API_KEY)</option>
+       </select>
+      </div>
+      <button type="submit" class="btn btn-p">Aplicar proveedor de IA</button>
+     </form>
+    </div>
    </section>
   </div>
  </div>
 </div>
 
 <div class="toasts" id="toasts" aria-live="polite"></div>
-<th:block th:replace="~{fragments/layout :: scripts(null)}"></th:block>
+<th:block th:replace="~{fragments/layout :: scripts('admin')}"></th:block>
 </body></html>

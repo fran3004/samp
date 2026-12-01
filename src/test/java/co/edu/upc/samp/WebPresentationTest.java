@@ -9,10 +9,12 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrlPattern;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -98,5 +100,77 @@ class WebPresentationTest {
         mockMvc.perform(get("/admin"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Panel de Administración SAMP")));
+    }
+
+    @Test
+    @WithMockUser(username = "comprador@samp.co", roles = "REGISTERED")
+    void registeredUserCanPersistFavoritesAlertsBuildsAndPreferences() throws Exception {
+        mockMvc.perform(post("/api/favoritos/toggle")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"groupKey\":\"0027242923232\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.saved").value(true));
+
+        mockMvc.perform(post("/alertas")
+                        .with(csrf())
+                        .param("groupKey", "0097855141224")
+                        .param("targetPrice", "400000")
+                        .param("currency", "COP"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/cuenta#alertas"));
+
+        mockMvc.perform(post("/armados/guardar")
+                        .with(csrf())
+                        .param("name", "Kit Estudio Test")
+                        .param("category", "ESTUDIO")
+                        .param("budget", "2000000")
+                        .param("currency", "COP"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/cuenta#armados"));
+
+        mockMvc.perform(post("/cuenta/preferencias")
+                        .with(csrf())
+                        .param("currencyCode", "USD")
+                        .param("locale", "en-US")
+                        .param("showDemo", "true"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/cuenta#preferencias"));
+
+        mockMvc.perform(get("/cuenta"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Sony WH-1000XM5")))
+                .andExpect(content().string(containsString("Kit Estudio Test")));
+
+        // Comprador NO puede ejecutar acciones administrativas
+        mockMvc.perform(post("/admin/tiendas/TEMU_CO/estado").with(csrf()))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @WithMockUser(username = "admin@samp.co", roles = "ADMIN")
+    void adminUserCanToggleStoreAndSwitchAiProvider() throws Exception {
+        mockMvc.perform(post("/admin/tiendas/TEMU_CO/estado").with(csrf()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/admin#tiendas"));
+
+        // Restaurar estado activo para no afectar otras pruebas
+        mockMvc.perform(post("/admin/tiendas/TEMU_CO/estado").with(csrf()))
+                .andExpect(status().is3xxRedirection());
+
+        mockMvc.perform(post("/admin/ia/proveedor")
+                        .with(csrf())
+                        .param("provider", "mock"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/admin#ia"));
+
+        mockMvc.perform(get("/api/rates/usd-cop"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.baseCurrency").value("USD"))
+                .andExpect(jsonPath("$.quoteCurrency").value("COP"));
+
+        mockMvc.perform(get("/api/admin/ingesta/progreso"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.progress.status").exists());
     }
 }

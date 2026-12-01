@@ -6,16 +6,25 @@
 <th:block th:replace="~{fragments/layout :: navbar('cuenta')}"></th:block>
 
 <main class="page"><div class="wrap">
+ <div class="banner ok" style="margin-bottom:20px" th:if="${accountSuccess != null}">
+  <svg class="ic"><use href="#i-check"/></svg>
+  <span th:text="${accountSuccess}">Cambio guardado</span>
+ </div>
+ <div class="banner bad" style="margin-bottom:20px" th:if="${accountError != null}">
+  <svg class="ic"><use href="#i-alert"/></svg>
+  <span th:text="${accountError}">Error</span>
+ </div>
+
  <div class="acc">
   <nav class="anav" aria-label="Tu cuenta">
    <div class="who">
     <span class="avatar" th:text="${currentUserInitials}">US</span>
     <div><b th:text="${currentUserName}">Usuario</b><div class="mut" style="font-size:13px" th:text="${currentUserEmail}">correo</div></div>
    </div>
-   <a href="#favoritos" data-nav="favoritos"><svg class="ic"><use href="#i-heart"/></svg>Favoritos</a>
-   <a href="#alertas" data-nav="alertas"><svg class="ic"><use href="#i-bell"/></svg>Alertas de precio</a>
-   <a href="#notificaciones" data-nav="notificaciones"><svg class="ic"><use href="#i-mail"/></svg>Notificaciones</a>
-   <a href="#armados" data-nav="armados"><svg class="ic"><use href="#i-spark"/></svg>Mis armados IA</a>
+   <a href="#favoritos" data-nav="favoritos"><svg class="ic"><use href="#i-heart"/></svg>Favoritos <span class="end chip" th:text="${favoriteGroups.size()}">0</span></a>
+   <a href="#alertas" data-nav="alertas"><svg class="ic"><use href="#i-bell"/></svg>Alertas de precio <span class="end chip" th:text="${alerts.size()}">0</span></a>
+   <a href="#notificaciones" data-nav="notificaciones"><svg class="ic"><use href="#i-mail"/></svg>Notificaciones <span class="end chip blue" th:if="${unreadNotificationsCount > 0}" th:text="${unreadNotificationsCount}">0</span></a>
+   <a href="#armados" data-nav="armados"><svg class="ic"><use href="#i-spark"/></svg>Mis armados IA <span class="end chip" th:text="${savedBuilds.size()}">0</span></a>
    <a href="#preferencias" data-nav="preferencias"><svg class="ic"><use href="#i-gear"/></svg>Preferencias</a>
    <a th:if="${isAdmin}" th:href="@{/admin}"><svg class="ic"><use href="#i-shield"/></svg>Panel Admin</a>
    <form th:action="@{/salir}" method="post" style="margin-top:8px">
@@ -23,41 +32,154 @@
    </form>
   </nav>
 
+  <!-- FAVORITOS -->
   <section data-view="favoritos">
-   <div class="vh"><div><h1>Favoritos</h1><p class="mut">Productos seguidos con comparación transparente</p></div></div>
-   <div class="grid">
-    <a class="pcard" th:each="g : ${favoriteGroups}" th:href="@{'/producto/' + ${g.groupKey()}}">
-     <div class="ph"><div class="tg"><span class="chip" th:classappend="${g.bestOffer().dataKind().name() == 'REAL'} ? ' real' : ' demo'" th:text="${g.bestOffer().dataKind()}">DEMO</span></div>
-      <img th:if="${!#strings.isEmpty(g.imageUrl())}" th:src="${g.imageUrl()}" th:alt="${g.canonicalTitle()}">
-     </div>
-     <h3 th:text="${g.canonicalTitle()}">Producto</h3>
-     <div class="pr"><b th:text="'$ ' + ${#numbers.formatDecimal(g.bestOffer().totalInTarget().amount, 0, 'POINT', 0, 'COMMA')} + ' COP'">$ 0</b></div>
-     <div class="meta" th:text="${g.bestOffer().storeName() + ' · ' + g.buyAdvice().recommendation()}">Tienda</div>
-    </a>
+   <div class="vh"><div><h1>Favoritos</h1><p class="mut">Productos seguidos exclusivamente en tu cuenta</p></div><a class="btn btn-s" th:href="@{/resultados}">Explorar catálogo</a></div>
+
+   <div class="empty" th:if="${#lists.isEmpty(favoriteGroups)}">
+    <span class="art"><svg class="ic xl"><use href="#i-heart"/></svg></span>
+    <h3>Aún no tienes favoritos guardados</h3>
+    <p>Pulsa el corazón en cualquier resultado o ficha de producto para seguir su precio desde aquí.</p>
+    <a class="btn btn-p" th:href="@{/resultados}">Explorar ofertas</a>
+   </div>
+
+   <div class="grid" th:if="${!#lists.isEmpty(favoriteGroups)}">
+    <div class="pcard" th:each="g : ${favoriteGroups}">
+     <a th:href="@{'/producto/' + ${g.groupKey()}}" style="display:block;color:inherit;text-decoration:none">
+      <div class="ph"><div class="tg"><span class="chip" th:classappend="${g.bestOffer().dataKind().name() == 'REAL'} ? ' real' : ' demo'" th:text="${g.bestOffer().dataKind()}">DEMO</span></div>
+       <img th:if="${!#strings.isEmpty(g.imageUrl())}" th:src="${g.imageUrl()}" th:alt="${g.canonicalTitle()}">
+      </div>
+      <h3 th:text="${g.canonicalTitle()}">Producto</h3>
+      <div class="pr"><b th:text="'$ ' + ${#numbers.formatDecimal(g.bestOffer().totalInTarget().amount, 0, 'POINT', preferences.currencyCode() == 'USD' ? 2 : 0, 'COMMA')} + ' ' + ${g.bestOffer().totalInTarget().currency}">$ 0</b></div>
+      <div class="meta" th:text="${g.bestOffer().storeName() + ' · ' + g.buyAdvice().recommendation()}">Tienda</div>
+     </a>
+     <form th:action="@{/favoritos/toggle}" method="post" style="margin-top:10px">
+      <input type="hidden" name="groupKey" th:value="${g.groupKey()}">
+      <input type="hidden" name="redirect" value="/cuenta#favoritos">
+      <button type="submit" class="btn btn-q sm block">Quitar de favoritos</button>
+     </form>
+    </div>
    </div>
   </section>
 
+  <!-- ALERTAS DE PRECIO -->
   <section data-view="alertas" hidden>
-   <div class="vh"><div><h1>Alertas de precio</h1><p class="mut">Se evalúan automáticamente en cada ejecución programada (cada 6 h)</p></div><a class="btn btn-p" th:href="@{/resultados}">Explorar productos</a></div>
-   <div class="banner info"><svg class="ic"><use href="#i-bell"/></svg><div>Abre cualquier ficha de producto y pulsa <b>Crear alerta</b> para definir tu precio objetivo en COP o USD.</div></div>
+   <div class="vh"><div><h1>Alertas de precio</h1><p class="mut">Se evalúan al crearse y en cada actualización de precios</p></div><a class="btn btn-p" th:href="@{/resultados}">Explorar productos</a></div>
+
+   <div class="banner info" th:if="${#lists.isEmpty(alerts)}">
+    <svg class="ic"><use href="#i-bell"/></svg>
+    <div>No tienes alertas activas todavía. Abre cualquier ficha de producto y pulsa <b>Crear alerta</b> para definir tu precio objetivo en COP o USD.</div>
+   </div>
+
+   <div class="stack-v" style="--g:12px" th:if="${!#lists.isEmpty(alerts)}">
+    <div class="panel" style="padding:18px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap" th:each="al : ${alerts}">
+     <div>
+      <div class="row" style="--g:8px;margin-bottom:6px">
+       <span class="chip real" th:if="${al.triggered()}">Objetivo alcanzado</span>
+       <span class="chip blue" th:if="${!al.triggered()}">Vigilando</span>
+       <span class="mono mut" style="font-size:12px" th:text="${#temporals.format(al.createdAt(), 'dd/MM/yyyy HH:mm')}">Fecha</span>
+      </div>
+      <a th:href="@{'/producto/' + ${al.groupKey()}}" style="font-weight:700;font-size:16px" th:text="${al.productTitle()}">Producto</a>
+      <div class="mut" style="font-size:14px;margin-top:4px">
+       Objetivo: <b class="ink2 num" th:text="'$ ' + ${#numbers.formatDecimal(al.targetPrice(), 0, 'POINT', al.currency() == 'USD' ? 2 : 0, 'COMMA')} + ' ' + ${al.currency()}">$ 0</b>
+       <span th:if="${al.currentPriceInCurrency() != null}"> · Actual: <b class="num" th:text="'$ ' + ${#numbers.formatDecimal(al.currentPriceInCurrency(), 0, 'POINT', al.currency() == 'USD' ? 2 : 0, 'COMMA')} + ' ' + ${al.currency()}">$ 0</b></span>
+      </div>
+     </div>
+     <form th:action="@{'/alertas/' + ${al.id()} + '/eliminar'}" method="post">
+      <button type="submit" class="btn btn-q sm">Eliminar</button>
+     </form>
+    </div>
+   </div>
   </section>
 
+  <!-- NOTIFICACIONES -->
   <section data-view="notificaciones" hidden>
-   <div class="vh"><div><h1>Notificaciones</h1><p class="mut">Avisos de bajadas de precio y actualizaciones de tasas</p></div></div>
-   <div class="banner ok"><svg class="ic"><use href="#i-check"/></svg><div>Tasa de referencia USD/COP actualizada: <b>1 USD = $ 4.250 COP</b>.</div></div>
+   <div class="vh"><div><h1>Notificaciones</h1><p class="mut">Avisos generados por tus alertas de precio</p></div></div>
+
+   <div class="banner info" th:if="${#lists.isEmpty(notifications)}">
+    <svg class="ic"><use href="#i-mail"/></svg>
+    <div>No tienes notificaciones nuevas. Cuando alguna alerta alcance su precio objetivo, aparecerá aquí automáticamente.</div>
+   </div>
+
+   <div class="stack-v" style="--g:12px" th:if="${!#lists.isEmpty(notifications)}">
+    <div class="panel" style="padding:16px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap" th:each="n : ${notifications}">
+     <div>
+      <div class="row" style="--g:8px;margin-bottom:4px">
+       <span class="chip blue" th:if="${!n.read()}">Nueva</span>
+       <span class="chip line" th:if="${n.read()}">Leída</span>
+       <span class="mono mut" style="font-size:12px" th:text="${#temporals.format(n.createdAt(), 'dd/MM/yyyy HH:mm')}">Fecha</span>
+      </div>
+      <div th:text="${n.message()}">Mensaje de notificación</div>
+     </div>
+     <form th:if="${!n.read()}" th:action="@{'/notificaciones/' + ${n.id()} + '/leida'}" method="post">
+      <button type="submit" class="btn btn-s sm">Marcar leída</button>
+     </form>
+    </div>
+   </div>
   </section>
 
+  <!-- MIS ARMADOS IA -->
   <section data-view="armados" hidden>
    <div class="vh"><div><h1>Mis armados IA</h1><p class="mut">Listas, setups o kits armados con presupuesto en cualquier categoría</p></div><a class="btn btn-p" th:href="@{/asistente(modo='BUILD')}">Nuevo armado con IA</a></div>
-   <div class="banner info"><svg class="ic"><use href="#i-spark"/></svg><div>Usa el <b>Asistente IA en modo Armar</b> para crear configuraciones de estudio, hogar, gaming o regalos con validación de presupuesto y envíos.</div></div>
+
+   <div class="banner info" th:if="${#lists.isEmpty(savedBuilds)}">
+    <svg class="ic"><use href="#i-spark"/></svg>
+    <div>Aún no has guardado configuraciones. Usa el <b>Asistente IA en modo Armar</b> y pulsa <b>Guardar en mi cuenta</b>.</div>
+   </div>
+
+   <div class="stack-v" style="--g:14px" th:if="${!#lists.isEmpty(savedBuilds)}">
+    <div class="panel" style="padding:18px" th:each="b : ${savedBuilds}">
+     <div class="row between wrapf" style="--g:10px">
+      <div>
+       <div class="row" style="--g:8px;margin-bottom:6px">
+        <span class="chip teal" th:text="${b.category()}">GENERAL</span>
+        <span class="chip" th:classappend="${b.status() == 'VALID'} ? ' real' : ' warn'" th:text="${b.status()}">VALID</span>
+       </div>
+       <h3 style="font-size:18px" th:text="${b.name()}">Configuración</h3>
+       <p class="mut" style="font-size:13px" th:if="${b.purpose() != null && !#strings.isEmpty(b.purpose())}" th:text="${b.purpose()}">Propósito</p>
+      </div>
+      <div style="text-align:right">
+       <div class="num" style="font-size:18px;font-weight:800" th:text="'$ ' + ${#numbers.formatDecimal(b.totalEstimated(), 0, 'POINT', 0, 'COMMA')} + ' ' + ${b.currency()}">$ 0</div>
+       <div class="mut" style="font-size:12px" th:text="'Presupuesto: $ ' + ${#numbers.formatDecimal(b.budget(), 0, 'POINT', 0, 'COMMA')} + ' ' + ${b.currency()}">Presupuesto</div>
+      </div>
+     </div>
+     <ul style="margin:12px 0 14px;padding-left:18px;font-size:14px" th:if="${!#lists.isEmpty(b.items())}">
+      <li th:each="item : ${b.items()}">
+       <a th:href="@{'/producto/' + ${item.groupKey()}}" th:text="${item.productName()}">Artículo</a>
+       <span class="mut num" th:text="' — $ ' + ${#numbers.formatDecimal(item.priceAtSave(), 0, 'POINT', 0, 'COMMA')} + ' ' + ${b.currency()}">$ 0</span>
+      </li>
+     </ul>
+     <form th:action="@{'/armados/' + ${b.id()} + '/eliminar'}" method="post">
+      <button type="submit" class="btn btn-q sm">Eliminar armado</button>
+     </form>
+    </div>
+   </div>
   </section>
 
+  <!-- PREFERENCIAS -->
   <section data-view="preferencias" hidden class="pref">
-   <div class="vh"><div><h1>Preferencias</h1><p class="mut">Configuración de moneda e idioma de visualización</p></div></div>
-   <div class="pr"><div><b>Moneda de visualización</b><span class="hint">Referencia en USD; visualización por defecto en COP.</span></div><select class="input"><option>COP · Peso colombiano</option><option>USD · Dólar estadounidense</option></select></div>
-   <div class="pr"><div><b>Idioma</b></div><select class="input"><option>Español (Colombia)</option><option>English (US)</option></select></div>
-   <div class="pr"><div><b>Mostrar ofertas de demostración (DEMO)</b><span class="hint">Siempre visibles con su etiqueta transparente.</span></div><input type="checkbox" class="switch" checked aria-label="Mostrar DEMO"></div>
-   <div style="margin-top:20px"><button class="btn btn-p" type="button" data-toast="Preferencias guardadas">Guardar cambios</button></div>
+   <div class="vh"><div><h1>Preferencias</h1><p class="mut">Configuración de moneda e idioma de visualización guardada en tu cuenta</p></div></div>
+   <form th:action="@{/cuenta/preferencias}" method="post">
+    <div class="pr">
+     <div><b>Moneda de visualización</b><span class="hint">Referencia interna en USD; puedes ver el sitio en COP o USD.</span></div>
+     <select class="input" name="currencyCode">
+      <option value="COP" th:selected="${preferences.currencyCode() == 'COP'}">COP · Peso colombiano</option>
+      <option value="USD" th:selected="${preferences.currencyCode() == 'USD'}">USD · Dólar estadounidense</option>
+     </select>
+    </div>
+    <div class="pr">
+     <div><b>Idioma</b></div>
+     <select class="input" name="locale">
+      <option value="es-CO" th:selected="${preferences.locale() == 'es-CO'}">Español (Colombia)</option>
+      <option value="en-US" th:selected="${preferences.locale() == 'en-US'}">English (US)</option>
+     </select>
+    </div>
+    <div class="pr">
+     <div><b>Mostrar ofertas de demostración (DEMO)</b><span class="hint">Siempre visibles con su etiqueta transparente.</span></div>
+     <input type="checkbox" class="switch" name="showDemo" value="true" th:checked="${preferences.showDemo()}" aria-label="Mostrar DEMO">
+    </div>
+    <div style="margin-top:20px"><button class="btn btn-p" type="submit">Guardar cambios</button></div>
+   </form>
   </section>
  </div>
 </div></main>

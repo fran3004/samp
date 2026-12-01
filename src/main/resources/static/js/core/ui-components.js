@@ -40,14 +40,47 @@
   $$('.seg').forEach(g => initSlider(g, 'button', 'pill'));
   $$('.tabs').forEach(g => initSlider(g, 'button', 'bar'));
 
-  document.addEventListener('click', e => {
+  document.addEventListener('click', async e => {
     const fav = e.target.closest('.fav');
     if (!fav) return;
     e.preventDefault();
     e.stopPropagation();
-    fav.classList.toggle('on');
-    if (fav.classList.contains('on') && window.toast) {
-      window.toast('Guardado en favoritos.', { action: 'Deshacer', onAction: () => fav.classList.remove('on'), icon: 'heart' });
+
+    const groupKey = fav.dataset.favKey;
+    if (!groupKey) {
+      fav.classList.toggle('on');
+      return;
+    }
+
+    const csrfToken = $('meta[name="_csrf"]')?.content;
+    const csrfHeader = $('meta[name="_csrf_header"]')?.content;
+    const headers = { 'Content-Type': 'application/json' };
+    if (csrfToken && csrfHeader) headers[csrfHeader] = csrfToken;
+
+    try {
+      const res = await fetch('/api/favoritos/toggle', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ groupKey })
+      });
+      if (res.status === 401 || res.status === 403 || res.redirected) {
+        window.toast && window.toast('Inicia sesión para guardar favoritos en tu cuenta.', {
+          action: 'Entrar',
+          onAction: () => { window.location.href = '/entrar'; },
+          icon: 'user'
+        });
+        return;
+      }
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      $$(`.fav[data-fav-key="${CSS.escape(groupKey)}"]`).forEach(btn => {
+        btn.classList.toggle('on', Boolean(data.saved));
+      });
+      if (window.toast) {
+        window.toast(data.saved ? 'Guardado en tus favoritos.' : 'Retirado de tus favoritos.', { icon: 'heart' });
+      }
+    } catch {
+      window.toast && window.toast('No se pudo actualizar favoritos en este momento.', { icon: 'alert' });
     }
   });
 

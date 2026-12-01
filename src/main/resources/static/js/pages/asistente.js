@@ -71,6 +71,7 @@
       if (cp) cp.textContent = data.providerUsed;
       const cm = document.getElementById('ctx-mod');
       if (cm) cm.textContent = data.modelUsed;
+      syncSaveBuildForm(clean);
     } catch {
       typingDiv.remove();
       window.toast && window.toast('No se pudo conectar con el asistente.', { icon: 'alert' });
@@ -78,6 +79,17 @@
       pending = false;
     }
   }
+
+  function syncSaveBuildForm(latestPrompt) {
+    const sc = document.getElementById('save-cat');
+    const sb = document.getElementById('save-budget');
+    const sp = document.getElementById('save-purpose');
+    if (sc && catInp) sc.value = catInp.value || 'GENERAL';
+    if (sb && budInp && budInp.value) sb.value = budInp.value;
+    if (sp && latestPrompt) sp.value = latestPrompt.slice(0, 180);
+  }
+  if (catInp) catInp.addEventListener('input', () => syncSaveBuildForm());
+  if (budInp) budInp.addEventListener('input', () => syncSaveBuildForm());
 
   form.addEventListener('submit', e => {
     e.preventDefault();

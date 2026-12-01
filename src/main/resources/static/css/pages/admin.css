@@ -29,3 +29,14 @@ body { background: var(--surf); }
 
 @media (max-width: 1100px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 900px) { .adm { grid-template-columns: 1fr; } .sb { display: none; } .cnt { padding: 20px 16px 64px; } }
+
+/* Barra de progreso en vivo para ingesta multi-tienda */
+.ing-card{padding:20px;margin-bottom:22px;display:grid;gap:12px;border:1.5px solid rgba(11,123,242,.22);background:linear-gradient(180deg,#ffffff 0%,#f7fbff 100%)}
+.ing-track{height:12px;border-radius:999px;background:#e4edf7;overflow:hidden;position:relative}
+.ing-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#0b7bf2 0%,#1447c0 55%,#22e3d2 100%);transition:width .35s cubic-bezier(.22,1,.36,1);position:relative}
+.ing-fill.active::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 0%,rgba(255,255,255,.38) 50%,transparent 100%);animation:ing-shimmer 1.2s linear infinite}
+@keyframes ing-shimmer{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+.ing-stores{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-top:4px}
+.ing-store{padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:#fff;display:grid;gap:4px;font-size:13px}
+.ing-store .top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ing-store small{color:var(--mut);font-size:12px}

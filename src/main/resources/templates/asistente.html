@@ -71,7 +71,17 @@
    <div class="row between"><span class="mut">Herramientas</span><b>10 de 10</b></div>
   </div>
   <h4>Guardrails activos</h4>
-  <p class="hint">Bloqueo de inyección de prompts, redacción de correos/teléfonos y verificación de salida contra el catálogo antes de responder.</p>
+  <p class="hint">Bloqueo de inyección de prompts, redacción de correos/teléfonos (preservando códigos GTIN) y verificación de salida contra el catálogo antes de responder.</p>
+  <h4>Guardar armado</h4>
+  <form th:if="${isAuthenticated}" th:action="@{/armados/guardar}" method="post" class="panel" style="padding:14px;display:grid;gap:10px">
+   <input class="input" id="save-name" name="name" placeholder="Nombre del armado" value="Mi configuración SAMP" required style="height:36px;font-size:13px">
+   <input type="hidden" id="save-cat" name="category" th:value="${category}">
+   <input type="hidden" id="save-budget" name="budget" th:value="${budgetCop != null ? budgetCop : 2000000}">
+   <input type="hidden" name="currency" value="COP">
+   <input type="hidden" id="save-purpose" name="purpose" th:value="${initialQuestion}">
+   <button class="btn btn-p sm block" type="submit">Guardar en mi cuenta</button>
+  </form>
+  <a th:if="${!isAuthenticated}" class="btn btn-s sm block" th:href="@{/entrar}">Inicia sesión para guardar armados</a>
  </aside>
 </div>
 
