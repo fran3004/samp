@@ -66,7 +66,7 @@ public class AliExpressScraperConnector extends ScrapingStoreConnector {
         if (itemListIdx < 0) {
             return List.of();
         }
-        int contentIdx = html.indexOf("\"content\":[", itemListIdx);
+        int contentIdx = html.indexOf("\"content\":", itemListIdx);
         if (contentIdx < 0) {
             return List.of();
         }

@@ -34,7 +34,8 @@ public class RobotsPolicy {
     public boolean isAllowed(String targetUrl, String userAgent) {
         try {
             URI uri = URI.create(targetUrl);
-            String origin = uri.getScheme() + "://" + uri.getHost();
+            String origin = uri.getScheme() + "://" + uri.getHost()
+                    + (uri.getPort() != -1 ? ":" + uri.getPort() : "");
             List<String> disallowedPaths = disallowedCache.computeIfAbsent(origin, o -> fetchDisallowedPaths(o, userAgent));
             String path = uri.getRawPath() == null ? "/" : uri.getRawPath();
             for (String rule : disallowedPaths) {
