@@ -50,7 +50,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * {@code disabledWithoutDocker = true}.
  */
 @Testcontainers(disabledWithoutDocker = true)
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
+@SpringBootTest
 class PostgresFlywayIntegrationTest {
 
     private static final DockerImageName PGVECTOR_IMAGE = DockerImageName
