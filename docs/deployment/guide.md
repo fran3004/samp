@@ -30,9 +30,9 @@ flowchart LR
 3. Anota los 3 valores para las variables de entorno:
    - `SAMP_DB_URL`:
      ```text
-     jdbc:postgresql://aws-0-us-east-1.pooler.supabase.com:5432/postgres?sslmode=require
+     jdbc:postgresql://aws-1-us-east-1.pooler.supabase.com:5432/postgres?sslmode=require
      ```
-     *(Reemplaza `aws-0-us-east-1` por el host exacto que te muestre tu panel de Supabase en **Session pooler**).*
+     *(Host verificado para `fwdjrtmmiqsurxgeruee` en **Session pooler**).*
    - `SAMP_DB_USERNAME`:
      ```text
      postgres.fwdjrtmmiqsurxgeruee
@@ -58,7 +58,7 @@ El repositorio incluye el Blueprint [`render.yaml`](../../render.yaml) y un [`Do
 
 | Variable | Obligatoria | Ejemplo / Valor |
 |---|---|---|
-| `SAMP_DB_URL` | Sí | `jdbc:postgresql://aws-0-us-east-1.pooler.supabase.com:5432/postgres?sslmode=require` |
+| `SAMP_DB_URL` | Sí | `jdbc:postgresql://aws-1-us-east-1.pooler.supabase.com:5432/postgres?sslmode=require` |
 | `SAMP_DB_USERNAME` | Sí | `postgres.fwdjrtmmiqsurxgeruee` |
 | `SAMP_DB_PASSWORD` | Sí | *(tu contraseña de Supabase)* |
 | `GEMINI_API_KEY` | Opcional | *(tu clave de Google AI Studio; si se deja vacía, SAMP usa `MockAiProvider` sin error)* |
@@ -107,7 +107,7 @@ Una vez Render marque `samp-web` como **Live** en `https://<tu-app>.onrender.com
 
 | Síntoma | Causa habitual | Solución |
 |---|---|---|
-| `Network is unreachable` o timeout al conectar a Supabase desde Render / GitHub Actions | Se usó el host directo (`db.*.supabase.co`) que es solo IPv6 | Cambiar `SAMP_DB_URL` y `SAMP_DB_USERNAME` al **Session Pooler IPv4** (`aws-0-us-east-1.pooler.supabase.com:5432` y `postgres.<ref>`). |
+| `Network is unreachable` o timeout al conectar a Supabase desde Render / GitHub Actions | Se usó el host directo (`db.*.supabase.co`) que es solo IPv6 | Cambiar `SAMP_DB_URL` y `SAMP_DB_USERNAME` al **Session Pooler IPv4** (`aws-1-us-east-1.pooler.supabase.com:5432` y `postgres.<ref>`). |
 | Error `Schema-validation: missing table` al arrancar | `ddl-auto: validate` detectó tablas faltantes en una BD nueva | Si la BD está totalmente vacía, las migraciones `V1`–`V5` se ejecutan automáticamente con Flyway; verifica que el usuario de BD tenga permisos `CREATE` en `public`. |
 | La primera carga tarda ~30–50 segundos | Plan **Free** de Render hiberna el contenedor tras 15 minutos sin tráfico | Comportamiento normal del plan gratuito; tras el despertar inicial, las peticiones siguientes responden rápido gracias a Caffeine y `SAMP_THYMELEAF_CACHE=true`. |
 | Error de cuota o clave inválida en Gemini | `GEMINI_API_KEY` expirada o sin cuota | SAMP hace fallback automático a `MockAiProvider`, y el administrador puede cambiar el proveedor en vivo desde `/admin` sin reiniciar el contenedor. |
