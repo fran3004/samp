@@ -1,0 +1,16 @@
+.git
+.gitignore
+.env
+.env.*
+target/
+data-json/
+docs/
+mockups/
+.idea/
+.vscode/
+*.log
+*.iml
+*.md
+iniciar-*.ps1
+docker-compose.yml
+render.yaml

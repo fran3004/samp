@@ -1,0 +1,38 @@
+# Blueprint de despliegue para Render (https://render.com/docs/blueprint-spec)
+# Despliega el monolito modular SAMP (Java 25 LTS + Spring Boot 3.5.16 + Thymeleaf)
+# conectado a PostgreSQL 17 / Supabase (us-east-1).
+services:
+  - type: web
+    name: samp-web
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    plan: free
+    region: virginia
+    branch: main
+    autoDeploy: true
+    healthCheckPath: /actuator/health
+    envVars:
+      # Base de datos Supabase (configurar en Render usando el Session Pooler IPv4)
+      - key: SAMP_DB_URL
+        sync: false
+      - key: SAMP_DB_USERNAME
+        sync: false
+      - key: SAMP_DB_PASSWORD
+        sync: false
+      # Proveedor de IA (si GEMINI_API_KEY está vacía, SAMP usa MockAiProvider automáticamente)
+      - key: SAMP_AI_PROVIDER
+        value: gemini
+      - key: SAMP_AI_MODEL
+        value: gemini-3.1-flash-lite
+      - key: GEMINI_API_KEY
+        sync: false
+      # Configuración regional y optimización para Render Free (512 MB RAM)
+      - key: SAMP_DEFAULT_CURRENCY
+        value: COP
+      - key: SAMP_DEFAULT_LOCALE
+        value: es-CO
+      - key: SAMP_THYMELEAF_CACHE
+        value: "true"
+      - key: SAMP_DB_POOL_SIZE
+        value: "5"
