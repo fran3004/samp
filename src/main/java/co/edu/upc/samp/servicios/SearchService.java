@@ -10,9 +10,13 @@ import co.edu.upc.samp.servicios.conectores.ScrapingStoreConnector;
 import co.edu.upc.samp.servicios.emparejamiento.MatchStrategy;
 import co.edu.upc.samp.servicios.emparejamiento.ProductMatcher;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -40,6 +44,14 @@ public class SearchService {
     private final ProductMatcher productMatcher;
     private final BuyOrWaitAdvisor buyOrWaitAdvisor;
     private final DatabaseCatalogService databaseCatalogService;
+    private final Map<String, Boolean> storeActiveOverrides = new java.util.concurrent.ConcurrentHashMap<>();
+    private final Map<String, DataKind> storeDataKindOverrides = new java.util.concurrent.ConcurrentHashMap<>();
+    private long defaultTtlMinutes = 1440L;
+
+    @Value("${samp.scraper.default-ttl-minutes:1440}")
+    void setDefaultTtlMinutes(long defaultTtlMinutes) {
+        this.defaultTtlMinutes = Math.max(1L, defaultTtlMinutes);
+    }
 
     /**
      * Inicializa el servicio de búsqueda con conectores, respaldo DEMO, motor de precios y catálogo JPA opcional.
@@ -153,6 +165,7 @@ public class SearchService {
             DataKind dataKind,
             String availability,
             Instant fetchedAt,
+            boolean stale,
             Map<String, String> attributes
     ) {
     }
@@ -205,11 +218,17 @@ public class SearchService {
 
     /**
      * Ejecuta una búsqueda en paralelo sobre las 5 tiendas configuradas.
+     * Las búsquedas sobre catálogo persistido/DEMO se almacenan en caché Caffeine.
      *
      * @param query       consulta por texto o GTIN
      * @param allowLive   si es {@code true}, intenta scraping respetando {@code robots.txt} antes del respaldo DEMO
      * @return resultados agrupados, ordenados y con transparencia por tienda
      */
+    @Cacheable(
+            value = "catalogSearch",
+            key = "(#query == null ? '' : #query.text() + '|' + #query.gtin() + '|' + #query.targetCurrency() + '|' + #query.limit())",
+            condition = "!#allowLive"
+    )
     public SearchResponse search(SearchQuery query, boolean allowLive) {
         SearchQuery safeQuery = query == null ? SearchQuery.byText("") : query;
         List<RawOffer> allRaw = new ArrayList<>();
@@ -262,9 +281,63 @@ public class SearchService {
                 .orElse(null);
     }
 
+    /**
+     * Actualiza en tiempo de ejecución si una tienda está activa para búsquedas (panel {@code ADMIN}).
+     *
+     * @param storeCode código de tienda
+     * @param active    {@code true} para consultar la tienda; {@code false} para pausarla
+     */
+    @CacheEvict(value = "catalogSearch", allEntries = true)
+    public void setStoreActive(String storeCode, boolean active) {
+        if (storeCode != null && !storeCode.isBlank()) {
+            storeActiveOverrides.put(storeCode.trim().toUpperCase(), active);
+        }
+    }
+
+    /**
+     * Indica si una tienda está activa actualmente.
+     *
+     * @param storeCode código de tienda
+     * @return {@code true} si está activa
+     */
+    public boolean isStoreActive(String storeCode) {
+        if (storeCode == null) {
+            return true;
+        }
+        return storeActiveOverrides.getOrDefault(storeCode.trim().toUpperCase(), true);
+    }
+
+    /**
+     * Sobrescribe el origen de datos efectivo ({@code REAL} o {@code DEMO}) para una tienda.
+     *
+     * @param storeCode código de tienda
+     * @param kind      origen de datos configurado
+     */
+    @CacheEvict(value = "catalogSearch", allEntries = true)
+    public void setStoreDataKindOverride(String storeCode, DataKind kind) {
+        if (storeCode != null && !storeCode.isBlank() && kind != null) {
+            storeDataKindOverrides.put(storeCode.trim().toUpperCase(), kind);
+        }
+    }
+
+    /**
+     * Invalida la caché Caffeine de búsquedas tras una ingesta o cambio administrativo.
+     */
+    @CacheEvict(value = "catalogSearch", allEntries = true)
+    public void invalidateCache() {
+        // Evicción declarativa manejada por Spring Cache + Caffeine.
+    }
+
     private StoreResult querySingleStore(ScrapingStoreConnector connector, SearchQuery query, boolean allowLive) {
         String code = connector.storeCode();
         String name = friendlyStoreName(code);
+        if (!isStoreActive(code)) {
+            DataKind kind = storeDataKindOverrides.getOrDefault(code.toUpperCase(), DataKind.DEMO);
+            return new StoreResult(List.of(), new StoreQueryStatus(
+                    code, name, kind, kind == DataKind.DEMO, 0,
+                    "Tienda pausada desde el panel de administración."
+            ));
+        }
         if (allowLive && (!query.text().isBlank() || query.hasGtin())) {
             try {
                 List<RawOffer> liveOffers = connector.search(query);
@@ -283,19 +356,23 @@ public class SearchService {
     }
 
     private StoreResult resolvePersistedOrDemo(String code, String name, SearchQuery query, String liveFailureNote) {
+        DataKind overrideKind = storeDataKindOverrides.get(code.toUpperCase());
         if (databaseCatalogService != null && databaseCatalogService.isDatabaseActive()) {
             List<RawOffer> dbOffers = databaseCatalogService.findOffersForStore(code, query);
-            DataKind kind = dbOffers.isEmpty() ? DataKind.DEMO : dbOffers.getFirst().dataKind();
+            DataKind kind = overrideKind != null
+                    ? overrideKind
+                    : (dbOffers.isEmpty() ? DataKind.DEMO : dbOffers.getFirst().dataKind());
             String note = liveFailureNote != null
                     ? liveFailureNote + " Leyendo Supabase PostgreSQL."
                     : (dbOffers.isEmpty() ? "Sin coincidencias en Supabase." : "Catálogo persistido en Supabase PostgreSQL.");
             return new StoreResult(dbOffers, new StoreQueryStatus(code, name, kind, kind == DataKind.DEMO, dbOffers.size(), note));
         }
         List<RawOffer> backup = fallbackConnector.searchForStore(code, query);
+        DataKind kind = overrideKind != null ? overrideKind : DataKind.DEMO;
         String note = liveFailureNote != null
                 ? liveFailureNote
                 : (backup.isEmpty() ? "Sin coincidencias en catálogo DEMO." : "Catálogo DEMO verificado.");
-        return new StoreResult(backup, new StoreQueryStatus(code, name, DataKind.DEMO, true, backup.size(), note));
+        return new StoreResult(backup, new StoreQueryStatus(code, name, kind, kind == DataKind.DEMO, backup.size(), note));
     }
 
     private List<ProductComparisonGroup> groupAndRankOffers(List<RawOffer> rawOffers, String targetCurrency) {
@@ -334,7 +411,7 @@ public class SearchService {
             List<ComparedOffer> compared = entry.getValue().stream()
                     .map(raw -> toComparedOffer(raw, targetCurrency))
                     .sorted(Comparator
-                            .comparing(ComparedOffer::completeTotal, Comparator.reverseOrder())
+                            .<ComparedOffer, Boolean>comparing(ComparedOffer::completeTotal, Comparator.reverseOrder())
                             .thenComparing(o -> o.totalInTarget().getAmount()))
                     .toList();
 
@@ -387,6 +464,9 @@ public class SearchService {
         String label = breakdown.complete() ? "Total estimado" : "Menor precio publicado (costos pendientes)";
         String img = raw.imageUrls().isEmpty() ? "" : raw.imageUrls().getFirst();
 
+        Instant observedAt = raw.fetchedAt() == null ? Instant.now() : raw.fetchedAt();
+        boolean stale = Duration.between(observedAt, Instant.now()).toMinutes() > defaultTtlMinutes;
+
         return new ComparedOffer(
                 raw.storeCode() + ":" + raw.externalId(),
                 raw.storeCode(),
@@ -407,7 +487,8 @@ public class SearchService {
                 label,
                 raw.dataKind(),
                 raw.availability(),
-                raw.fetchedAt(),
+                observedAt,
+                stale,
                 raw.attributes()
         );
     }
