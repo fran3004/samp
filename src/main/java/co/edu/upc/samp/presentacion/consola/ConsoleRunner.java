@@ -81,6 +81,7 @@ public class ConsoleRunner implements CommandLineRunner {
                         case "9" -> requireAdmin(currentUser, () -> updateProduct(scanner));
                         case "10" -> requireAdmin(currentUser, () -> deleteProduct(scanner));
                         case "11" -> requireAdmin(currentUser, () -> listUsers());
+                        case "12" -> requireAdmin(currentUser, () -> registerNewUser(scanner));
                         case "0" -> {
                             running = false;
                             System.out.println("Hasta pronto. Todos los cambios quedaron guardados en JSON.");
@@ -101,6 +102,18 @@ public class ConsoleRunner implements CommandLineRunner {
 
     private User promptLogin(Scanner scanner) {
         System.out.println("Cuentas iniciales: admin@samp.co / AdminSamp2026!  |  comprador@samp.co / Comprador2026!");
+        System.out.print("¿Deseas (1) Iniciar sesión o (2) Crear cuenta nueva? [1]: ");
+        if (!scanner.hasNextLine()) return null;
+        String mode = scanner.nextLine().trim();
+        if ("2".equals(mode)) {
+            try {
+                User created = registerNewUser(scanner);
+                System.out.println("Bienvenido, " + created.getDisplayName() + " [REGISTERED]");
+                return created;
+            } catch (SampException ex) {
+                System.out.println("[AVISO] " + ex.getMessage() + " (" + ex.getUserHint() + ")");
+            }
+        }
         for (int attempt = 1; attempt <= 3; attempt++) {
             System.out.print("Correo: ");
             if (!scanner.hasNextLine()) return null;
@@ -133,6 +146,7 @@ public class ConsoleRunner implements CommandLineRunner {
             System.out.println("9.  [ADMIN] Actualizar producto");
             System.out.println("10. [ADMIN] Eliminar producto por ID");
             System.out.println("11. [ADMIN] Listar usuarios (users.json)");
+            System.out.println("12. [ADMIN] Registrar nuevo usuario (users.json)");
         }
         System.out.println("0.  Salir");
         System.out.print("Opción: ");
@@ -200,6 +214,18 @@ public class ConsoleRunner implements CommandLineRunner {
             System.out.printf("  ID=%d | %-22s | %-22s | Admin=%s%n",
                     u.getId(), u.getDisplayName(), u.getEmail(), u.hasRole("ADMIN"));
         }
+    }
+
+    private User registerNewUser(Scanner scanner) {
+        System.out.print("Nombre visible: ");
+        String displayName = scanner.nextLine();
+        System.out.print("Correo electrónico: ");
+        String email = scanner.nextLine();
+        System.out.print("Contraseña (mínimo 8 caracteres): ");
+        String password = scanner.nextLine();
+        User created = catalogService.registerUser(email, password, displayName);
+        System.out.println("Usuario registrado con ID=" + created.getId() + " en users.json.");
+        return created;
     }
 
     private void createStore(Scanner scanner) {
