@@ -15,7 +15,7 @@ Si dos fuentes chocan, manda la de menor número.
 | Tema | Decisión |
 |---|---|
 | Nombre oficial | **SAMP — Sistema Automatizado de Mejores Precios**. |
-| Arquitectura | Monolito modular Spring Boot 3.x + Thymeleaf (réplica fiel de `mockups/v2/`). Un solo despliegue en Render. Sin frontend separado. |
+| Arquitectura | Monolito modular Spring Boot 3.5.16 + Thymeleaf (réplica fiel de `mockups/v2/`). Un solo despliegue en Render. Sin frontend separado. |
 | Modos de ejecución | El **mismo JAR** soporta 3 perfiles: **web** (por defecto, Thymeleaf + Supabase), **`scraper`** (sin servidor web, escribe en Supabase desde GitHub Actions) y **`console`** (sin servidor web, menú interactivo con `ArrayList` + CRUD en archivos JSON con Gson, para cumplir Fase 2 e ítem 5.4 de la rúbrica). |
 | Base de datos | Supabase PostgreSQL 17 (`samp`, `fwdjrtmmiqsurxgeruee`, `us-east-1`) con `pgvector`, usada como PostgreSQL normal (JDBC + Flyway). Sin SDK ni auth de Supabase. Localmente: Docker Compose con `pgvector/pgvector:pg17`. |
 | Tiendas objetivo (Colombia) | 5 tiendas para Colombia (`.com.co`): **Mercado Libre**, **Amazon**, **Temu**, **Falabella** y **AliExpress**. |
@@ -34,8 +34,8 @@ Si dos fuentes chocan, manda la de menor número.
 
 | Área | Herramienta |
 |---|---|
-| Lenguaje y build | Java 21 LTS, Maven 3.9 con Maven Wrapper |
-| Framework | Spring Boot 3.x: Web, Security, Data JPA, Validation, Actuator, Thymeleaf |
+| Lenguaje y build | Java 25 LTS, Maven 3.9 con Maven Wrapper |
+| Framework | Spring Boot 3.5.16: Web, Security, Data JPA, Validation, Actuator, Thymeleaf |
 | Datos | PostgreSQL + `pgvector` (Supabase), Hibernate, Flyway |
 | Extracción | Jsoup (HTML), HttpClient/WebClient (APIs y feeds), Playwright para Java (solo si hace falta JS) |
 | Resiliencia | **Resilience4j** para rate limiter, retry con backoff y circuit breaker (se descarta Bucket4j para no duplicar librerías) |
@@ -44,7 +44,7 @@ Si dos fuentes chocan, manda la de menor número.
 | API | REST con Springdoc OpenAPI; SSE para el chat de IA |
 | Pruebas | JUnit 5, Mockito, Testcontainers (imagen con pgvector), ArchUnit, WireMock, MockMvc |
 | CI y programación | GitHub Actions: build y pruebas, y workflow programado de scraping |
-| Hosting | Render (Docker, `eclipse-temurin:21`), Supabase |
+| Hosting | Render (Docker, `eclipse-temurin:25`), Supabase |
 | Local | Docker Compose con PostgreSQL + pgvector y `MockProvider` |
 
 ## 4. Flujo de datos

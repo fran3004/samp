@@ -13,11 +13,11 @@ jobs:
       - name: Descargar repositorio
         uses: actions/checkout@v4
 
-      - name: Configurar Java 21 (Temurin)
+      - name: Configurar Java 25 (Temurin)
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: '25'
           cache: maven
 
       - name: Compilar y ejecutar pruebas JUnit 5 y ArchUnit

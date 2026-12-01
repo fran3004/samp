@@ -8,7 +8,7 @@ web
 
 ## Stack
 
-Decidido en la especificación del proyecto (`docs/referencias/Especificacion_Tecnica_SAMP.pdf`) y en el diseño aprobado (`docs/superpowers/specs/2026-11-17-samp-design.md`): Java 21 + Spring Boot 3.x con vistas renderizadas por Thymeleaf, HTML5, CSS3 y JavaScript sin framework de frontend. El diseño visual debe poder expresarse como plantillas Thymeleaf con CSS propio.
+Actualizado a Java 25 LTS + Spring Boot 3.5.16 con vistas renderizadas por Thymeleaf, HTML5, CSS3 y JavaScript sin framework de frontend. El diseño visual debe poder expresarse como plantillas Thymeleaf con CSS propio.
 
 ## Users
 

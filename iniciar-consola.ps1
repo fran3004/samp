@@ -6,10 +6,11 @@
 #>
 $ErrorActionPreference = "Stop"
 
-# 1. Configurar JDK 21 automáticamente
-$jdk21 = Get-ChildItem "C:\Program Files\Eclipse Adoptium" -Directory -Filter "jdk-21*" -ErrorAction SilentlyContinue | Select-Object -First 1
-if ($jdk21) {
-    $env:JAVA_HOME = $jdk21.FullName
+# 1. Configurar JDK 25 automáticamente
+$jdkRoots = @("C:\Program Files\Eclipse Adoptium", (Join-Path $env:USERPROFILE ".jdks"))
+$jdk25 = Get-ChildItem $jdkRoots -Directory -Filter "jdk-25*" -ErrorAction SilentlyContinue | Select-Object -First 1
+if ($jdk25) {
+    $env:JAVA_HOME = $jdk25.FullName
     $env:PATH = "$($env:JAVA_HOME)\bin;$env:PATH"
 }
 
