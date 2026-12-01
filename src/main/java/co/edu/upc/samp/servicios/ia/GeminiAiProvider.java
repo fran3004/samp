@@ -252,4 +252,84 @@ public class GeminiAiProvider implements AiProvider {
     public boolean supportsVision() {
         return true;
     }
+
+    /**
+     * Analiza una fotografía de producto usando las capacidades multimodales de Gemini Vision
+     * y devuelve un término de búsqueda corto (marca, categoría o modelo probable).
+     *
+     * @param imageBytes bytes de la imagen subida
+     * @param mimeType   tipo MIME ({@code image/jpeg}, {@code image/png}, {@code image/webp})
+     * @return descripción corta para búsqueda en el catálogo
+     */
+    public String identifyProductFromImage(byte[] imageBytes, String mimeType) {
+        if (!isConfigured() || imageBytes == null || imageBytes.length == 0) {
+            throw new IllegalStateException("Gemini Vision no está configurado o la imagen está vacía.");
+        }
+        String safeMime = (mimeType == null || !mimeType.startsWith("image/")) ? "image/jpeg" : mimeType;
+        String base64 = java.util.Base64.getEncoder().encodeToString(imageBytes);
+
+        JsonObject textPart = new JsonObject();
+        textPart.addProperty("text",
+                "Identifica el producto principal en esta foto para buscarlo en tiendas de Colombia. "
+                        + "Responde únicamente con 2 a 5 palabras clave (marca, tipo de producto o modelo si es visible), sin explicaciones.");
+
+        JsonObject inlineData = new JsonObject();
+        inlineData.addProperty("mime_type", safeMime);
+        inlineData.addProperty("data", base64);
+        JsonObject imagePart = new JsonObject();
+        imagePart.add("inline_data", inlineData);
+
+        JsonArray parts = new JsonArray();
+        parts.add(textPart);
+        parts.add(imagePart);
+
+        JsonObject content = new JsonObject();
+        content.addProperty("role", "user");
+        content.add("parts", parts);
+        JsonArray contents = new JsonArray();
+        contents.add(content);
+
+        JsonObject genConfig = new JsonObject();
+        genConfig.addProperty("temperature", 0.2);
+        genConfig.addProperty("maxOutputTokens", 40);
+
+        JsonObject body = new JsonObject();
+        body.add("contents", contents);
+        body.add("generationConfig", genConfig);
+
+        for (String candidateModel : buildModelFallbackOrder()) {
+            try {
+                String endpoint = "https://generativelanguage.googleapis.com/v1beta/models/"
+                        + candidateModel + ":generateContent?key=" + apiKey;
+                HttpRequest req = HttpRequest.newBuilder()
+                        .uri(URI.create(endpoint))
+                        .timeout(Duration.ofSeconds(18))
+                        .header("Content-Type", "application/json")
+                        .POST(HttpRequest.BodyPublishers.ofString(body.toString()))
+                        .build();
+                HttpResponse<String> res = client().send(req, HttpResponse.BodyHandlers.ofString());
+                if (res.statusCode() >= 400) {
+                    continue;
+                }
+                JsonObject json = JsonParser.parseString(res.body()).getAsJsonObject();
+                JsonArray candidates = json.getAsJsonArray("candidates");
+                if (candidates != null && !candidates.isEmpty()) {
+                    String text = candidates.get(0).getAsJsonObject()
+                            .getAsJsonObject("content")
+                            .getAsJsonArray("parts")
+                            .get(0).getAsJsonObject()
+                            .get("text").getAsString().trim();
+                    if (!text.isBlank()) {
+                        return text.replaceAll("[\\r\\n]+", " ");
+                    }
+                }
+            } catch (IOException | InterruptedException | RuntimeException ex) {
+                if (ex instanceof InterruptedException) {
+                    Thread.currentThread().interrupt();
+                }
+                LOG.warn("Error en Gemini Vision ({}): {}", candidateModel, ex.getMessage());
+            }
+        }
+        throw new IllegalStateException("No se pudo analizar la imagen con Gemini Vision.");
+    }
 }

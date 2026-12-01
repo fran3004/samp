@@ -49,7 +49,11 @@ public class AiGuardrails {
         }
         String redacted = rawInput
                 .replaceAll("[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}", "[correo-oculto]")
-                .replaceAll("\\b\\d{10,16}\\b", "[numero-oculto]");
+                .replaceAll("(?i)\\b(tel[eé]fono|cel(?:ular)?|whatsapp|c[eé]dula|tarjeta|cuenta)\\s*[:#-]?\\s*\\+?\\d[\\d\\s-]{6,16}\\b", "$1 [numero-oculto]")
+                .replaceAll("\\+\\d[\\d\\s-]{7,15}\\b", "[numero-oculto]")
+                .replaceAll("\\b(?:\\d{4}[-\\s]){3}\\d{4}\\b", "[numero-oculto]")
+                .replaceAll("\\b\\d{15,19}\\b", "[numero-oculto]")
+                .replaceAll("\\b3\\d{9}\\b", "[numero-oculto]");
         return new GuardResult(true, redacted.trim(), null);
     }
 }

@@ -51,12 +51,14 @@ public class AiOrchestrator {
             "tenis", "zapatos", "ropa", "mochila", "bolso", "perfume", "colchon", "hogar", "cocina", "gaming"
     );
 
+    private static final Pattern GTIN_EXTRACT_PATTERN = Pattern.compile("\\b(\\d{8,14})\\b");
+
     private final MockAiProvider mockProvider;
     private final GeminiAiProvider geminiProvider;
     private final ToolRegistry toolRegistry;
     private final AiGuardrails guardrails;
     private final OutputValidator outputValidator;
-    private final String configuredProvider;
+    private volatile String configuredProvider;
 
     /**
      * Construye el orquestador con ambos proveedores intercambiables y el registro de 10 herramientas.
@@ -209,6 +211,37 @@ public class AiOrchestrator {
         return "OFF_TOPIC";
     }
 
+    /**
+     * Devuelve el identificador del proveedor actualmente configurado ({@code mock} o {@code gemini}).
+     *
+     * @return nombre del proveedor configurado
+     */
+    public String getConfiguredProvider() {
+        return configuredProvider;
+    }
+
+    /**
+     * Indica si el proveedor Gemini tiene clave configurada en el entorno.
+     *
+     * @return {@code true} si {@code GEMINI_API_KEY} está presente
+     */
+    public boolean isGeminiConfigured() {
+        return geminiProvider.isConfigured();
+    }
+
+    /**
+     * Cambia dinámicamente el proveedor de IA activo en tiempo de ejecución (panel {@code ADMIN}).
+     *
+     * @param provider {@code mock} o {@code gemini}
+     */
+    public void setConfiguredProvider(String provider) {
+        if ("gemini".equalsIgnoreCase(provider)) {
+            this.configuredProvider = "gemini";
+        } else {
+            this.configuredProvider = "mock";
+        }
+    }
+
     private AiProvider.AiResponse invokeWithFallback(AiProvider.AiRequest request) {
         if ("gemini".equalsIgnoreCase(configuredProvider) && geminiProvider.isConfigured()) {
             try {
@@ -270,6 +303,10 @@ public class AiOrchestrator {
     }
 
     private String extractKeyword(String message) {
+        var gtinMatcher = GTIN_EXTRACT_PATTERN.matcher(message);
+        if (gtinMatcher.find()) {
+            return gtinMatcher.group(1);
+        }
         String lower = message.toLowerCase(Locale.ROOT);
         for (String known : List.of("sony", "wh-1000xm5", "audífonos", "audifonos", "logitech", "g502", "mouse",
                 "ninja", "freidora", "hub", "usb", "nutella")) {

@@ -160,6 +160,30 @@ class BusinessServicesTest {
     }
 
     @Test
+    void aiGuardrailsShouldPreserveGtinCodesWhileRedactingPii() {
+        AiGuardrails guardrails = new AiGuardrails();
+
+        var gtinCheck = guardrails.screen("¿Cuánto cuesta el producto con GTIN 3017620422003?");
+        assertThat(gtinCheck.allowed()).isTrue();
+        assertThat(gtinCheck.sanitized()).contains("3017620422003");
+
+        var piiCheck = guardrails.screen("Escríbeme a cliente@correo.co o al 3001234567 o tarjeta 4532-1111-2222-3333");
+        assertThat(piiCheck.allowed()).isTrue();
+        assertThat(piiCheck.sanitized())
+                .doesNotContain("cliente@correo.co")
+                .doesNotContain("3001234567")
+                .doesNotContain("4532-1111-2222-3333")
+                .contains("[correo-oculto]")
+                .contains("[numero-oculto]");
+
+        AiOrchestrator.ChatReply gtinReply = aiOrchestrator.ask(
+                "Busca el precio del GTIN 3017620422003", "CHAT", null, null);
+        assertThat(gtinReply.validationPassed()).isTrue();
+        assertThat(gtinReply.toolsInvoked()).contains("buscar_productos", "comparar_ofertas");
+        assertThat(gtinReply.answer()).containsIgnoringCase("Nutella");
+    }
+
+    @Test
     void authServiceShouldEnforceRolesValidationAndDuplicateChecks() {
         assertThat(authService.authenticate("admin@samp.co", "AdminSamp2026!"))
                 .isPresent()

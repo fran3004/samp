@@ -22,6 +22,11 @@ import java.util.stream.Collectors;
 @Configuration
 public class CatalogAiToolsConfig {
 
+    private SearchQuery buildQuery(String q) {
+        String clean = q == null ? "" : q.trim();
+        return clean.matches("\\d{8,14}") ? SearchQuery.byGtin(clean) : SearchQuery.byText(clean);
+    }
+
     @Bean
     public AiTool searchProductsTool(SearchService searchService) {
         return new AiTool() {
@@ -38,7 +43,7 @@ public class CatalogAiToolsConfig {
             @Override
             public ToolResult execute(Map<String, Object> args) {
                 String q = String.valueOf(args.getOrDefault("query", ""));
-                var response = searchService.search(SearchQuery.byText(q), false);
+                var response = searchService.search(buildQuery(q), false);
                 if (response.groups().isEmpty()) {
                     return new ToolResult(name(), false, "Sin resultados para «" + q + "».", List.of());
                 }
@@ -101,7 +106,7 @@ public class CatalogAiToolsConfig {
             @Override
             public ToolResult execute(Map<String, Object> args) {
                 String q = String.valueOf(args.getOrDefault("query", ""));
-                var response = searchService.search(SearchQuery.byText(q), false);
+                var response = searchService.search(buildQuery(q), false);
                 if (response.groups().isEmpty()) {
                     return new ToolResult(name(), false, "Sin ofertas para comparar.", List.of());
                 }
@@ -135,7 +140,7 @@ public class CatalogAiToolsConfig {
             @Override
             public ToolResult execute(Map<String, Object> args) {
                 String q = String.valueOf(args.getOrDefault("query", ""));
-                var response = searchService.search(SearchQuery.byText(q), false);
+                var response = searchService.search(buildQuery(q), false);
                 if (response.groups().isEmpty()) {
                     return new ToolResult(name(), false, "Sin historial disponible.", List.of());
                 }
@@ -163,7 +168,7 @@ public class CatalogAiToolsConfig {
             @Override
             public ToolResult execute(Map<String, Object> args) {
                 String q = String.valueOf(args.getOrDefault("query", ""));
-                var response = searchService.search(SearchQuery.byText(q), false);
+                var response = searchService.search(buildQuery(q), false);
                 if (response.groups().isEmpty()) {
                     return new ToolResult(name(), false, "No hay suficiente historial para recomendar.", null);
                 }
