@@ -34,6 +34,12 @@ public class Offer {
     @JoinColumn(name = "store_product_id", nullable = false)
     private StoreProduct storeProduct;
 
+    @Column(name = "execution_id")
+    private Long executionId;
+
+    @Column(name = "exchange_rate_id")
+    private Long exchangeRateId;
+
     @Column(name = "price_amount", nullable = false, precision = 14, scale = 2)
     private BigDecimal priceAmount;
 
@@ -162,6 +168,22 @@ public class Offer {
 
     public StoreProduct getStoreProduct() {
         return storeProduct;
+    }
+
+    public Long getExecutionId() {
+        return executionId;
+    }
+
+    public void setExecutionId(Long executionId) {
+        this.executionId = executionId;
+    }
+
+    public Long getExchangeRateId() {
+        return exchangeRateId;
+    }
+
+    public void setExchangeRateId(Long exchangeRateId) {
+        this.exchangeRateId = exchangeRateId;
     }
 
     public BigDecimal getPriceAmount() {

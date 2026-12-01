@@ -14,12 +14,15 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 /**
  * Conector de scraping respetuoso para Amazon con envío a Colombia ({@code AMAZON_CO}).
- * Si Amazon restringe el acceso o exige captcha, falla de forma controlada para activar respaldo DEMO.
+ *
+ * <p>Respeta {@code robots.txt}, detecta captcha/bloqueos sin evadirlos y extrae ASIN, título,
+ * URL directa del producto, precio real (USD o COP) e imagen HD ({@code img.s-image}).
  */
 @Component
 public class AmazonScraperConnector extends ScrapingStoreConnector {
@@ -50,41 +53,100 @@ public class AmazonScraperConnector extends ScrapingStoreConnector {
             if (results.size() >= query.limit()) {
                 break;
             }
-            String asin = card.attr("data-asin");
-            Element titleEl = card.selectFirst("h2 a span");
-            Element linkEl = card.selectFirst("h2 a");
-            Element priceEl = card.selectFirst("span.a-price span.a-offscreen");
-            if (titleEl == null || linkEl == null || priceEl == null) {
+            String asin = card.attr("data-asin").trim();
+            Element titleEl = card.selectFirst("h2 span, h2 a span, h2");
+            Element linkEl = card.selectFirst("a.a-link-normal[href*='/dp/'], h2 a[href], a[href*='/dp/']");
+            if (titleEl == null || linkEl == null) {
                 continue;
             }
-            BigDecimal price = parsePrice(priceEl.text(), "USD");
-            if (price == null) {
+            String title = titleEl.text().trim();
+            if (title.isBlank()) {
                 continue;
             }
-            Element imgEl = card.selectFirst("img.s-image");
-            boolean freeEligible = price.compareTo(new BigDecimal("35.00")) >= 0;
+
+            PriceExtracted extractedPrice = extractAmazonPrice(card);
+            if (extractedPrice == null || extractedPrice.amount().compareTo(BigDecimal.ZERO) <= 0) {
+                continue;
+            }
+
+            String url = linkEl.absUrl("href");
+            if (url.isBlank()) {
+                String href = linkEl.attr("href");
+                url = href.startsWith("/") ? "https://www.amazon.com" + href : href;
+            }
+            if (url.isBlank() || (!url.startsWith("http://") && !url.startsWith("https://"))) {
+                continue;
+            }
+
+            String imgUrl = extractImageFromElement(card);
+            boolean freeEligible = "USD".equals(extractedPrice.currency())
+                    && extractedPrice.amount().compareTo(new BigDecimal("35.00")) >= 0;
+
+            String brand = inferBrand(card, title);
+            Map<String, String> attrs = new LinkedHashMap<>();
+            attrs.put("envio_colombia", freeEligible ? "Elegible envío gratis a Colombia (>$35 USD)" : "Desconocido");
+            if (!asin.isBlank()) {
+                attrs.put("asin", asin);
+            }
 
             results.add(new RawOffer(
                     storeCode(),
-                    asin.isBlank() ? "AMZ-" + results.size() : asin,
-                    titleEl.text().trim(),
-                    linkEl.absUrl("href"),
-                    price,
-                    "USD",
+                    asin.isBlank() ? "AMZ-" + Math.abs(url.hashCode()) : asin,
+                    title,
+                    url,
+                    extractedPrice.amount(),
+                    extractedPrice.currency(),
                     freeEligible ? BigDecimal.ZERO : null,
                     freeEligible,
                     null,
                     false,
                     "IN_STOCK",
-                    null,
-                    null,
+                    brand,
+                    asin.isBlank() ? null : asin,
                     query.hasGtin() ? query.gtin() : null,
                     DataKind.REAL,
-                    imgEl != null ? List.of(imgEl.absUrl("src")) : List.of(),
-                    Map.of("envio_colombia", freeEligible ? "Elegible gratis >$35 USD" : "Desconocido"),
+                    imgUrl.isBlank() ? List.of() : List.of(imgUrl),
+                    attrs,
                     Instant.now()
             ));
         }
         return results;
+    }
+
+    private PriceExtracted extractAmazonPrice(Element card) {
+        Element offscreen = card.selectFirst("span.a-price:not([data-a-strike='true']) span.a-offscreen");
+        if (offscreen != null) {
+            String raw = offscreen.text().trim();
+            String currency = raw.toUpperCase().contains("COP") ? "COP" : "USD";
+            BigDecimal amount = parsePrice(raw, currency);
+            if (amount != null && amount.compareTo(BigDecimal.ZERO) > 0) {
+                return new PriceExtracted(amount, currency);
+            }
+        }
+        Element whole = card.selectFirst("span.a-price:not([data-a-strike='true']) span.a-price-whole");
+        if (whole != null) {
+            Element fraction = card.selectFirst("span.a-price:not([data-a-strike='true']) span.a-price-fraction");
+            Element symbol = card.selectFirst("span.a-price:not([data-a-strike='true']) span.a-price-symbol");
+            String currency = (symbol != null && symbol.text().toUpperCase().contains("COP")) ? "COP" : "USD";
+            String combined = whole.text().replaceAll("[^0-9]", "")
+                    + (fraction != null ? "." + fraction.text().replaceAll("[^0-9]", "") : "");
+            BigDecimal amount = parsePrice(combined, currency);
+            if (amount != null && amount.compareTo(BigDecimal.ZERO) > 0) {
+                return new PriceExtracted(amount, currency);
+            }
+        }
+        return null;
+    }
+
+    private String inferBrand(Element card, String title) {
+        Element brandEl = card.selectFirst("h5.s-line-clamp-1 span, span.a-size-base-plus.a-color-base");
+        if (brandEl != null && !brandEl.text().isBlank() && brandEl.text().trim().length() <= 30) {
+            return brandEl.text().trim();
+        }
+        String firstWord = title.split("\\s+")[0].replaceAll("[^A-Za-z0-9-]", "");
+        return firstWord.length() >= 2 ? firstWord : null;
+    }
+
+    private record PriceExtracted(BigDecimal amount, String currency) {
     }
 }

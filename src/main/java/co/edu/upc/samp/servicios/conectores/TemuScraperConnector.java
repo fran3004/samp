@@ -59,6 +59,7 @@ public class TemuScraperConnector extends ScrapingStoreConnector {
             if (price == null) {
                 continue;
             }
+            String imgUrl = extractImageFromElement(card);
             results.add(new RawOffer(
                     storeCode(),
                     "TEMU-" + Math.abs(title.hashCode()),
@@ -75,7 +76,7 @@ public class TemuScraperConnector extends ScrapingStoreConnector {
                     null,
                     query.hasGtin() ? query.gtin() : null,
                     DataKind.REAL,
-                    List.of(),
+                    imgUrl.isBlank() ? List.of() : List.of(imgUrl),
                     Map.of("envio", "Estándar gratis 1-2 semanas"),
                     Instant.now()
             ));

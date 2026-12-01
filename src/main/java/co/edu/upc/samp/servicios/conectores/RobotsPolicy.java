@@ -21,7 +21,7 @@ import java.util.concurrent.ConcurrentHashMap;
 @Component
 public class RobotsPolicy {
 
-    private static final int TIMEOUT_MS = 5000;
+    private static final int TIMEOUT_MS = 3000;
     private final Map<String, List<String>> disallowedCache = new ConcurrentHashMap<>();
 
     /**
@@ -61,8 +61,15 @@ public class RobotsPolicy {
                 rules.add("/");
                 return rules;
             }
+            String body = response.body() == null ? "" : response.body();
+            String bodyLower = body.trim().toLowerCase();
+            if (bodyLower.startsWith("<html") || bodyLower.startsWith("<!doctype") || bodyLower.contains("<script")) {
+                // Si robots.txt devuelve un desafío HTML/JS anti-bot (ej. Temu), no se evade.
+                rules.add("/");
+                return rules;
+            }
             boolean inWildcardBlock = false;
-            for (String rawLine : response.body().split("\\R")) {
+            for (String rawLine : body.split("\\R")) {
                 String line = rawLine.split("#", 2)[0].trim();
                 if (line.isEmpty()) {
                     continue;

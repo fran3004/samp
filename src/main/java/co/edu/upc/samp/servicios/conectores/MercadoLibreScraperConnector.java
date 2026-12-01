@@ -61,8 +61,7 @@ public class MercadoLibreScraperConnector extends ScrapingStoreConnector {
                 continue;
             }
             String url = titleLink.absUrl("href");
-            Element imgEl = card.selectFirst("img");
-            String imgUrl = imgEl != null ? imgEl.absUrl("src") : "";
+            String imgUrl = extractImageFromElement(card);
             boolean freeShipping = card.text().toLowerCase().contains("envío gratis");
 
             results.add(new RawOffer(

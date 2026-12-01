@@ -109,6 +109,39 @@ public class StoreProduct {
         this.lastSeenAt = Instant.now();
     }
 
+    /**
+     * Actualiza los metadatos crudos de una publicación ya existente al volver a observarla.
+     */
+    public void refreshMetadata(String title, String url, String brandRaw, String modelRaw, String gtinRaw) {
+        if (title != null && !title.isBlank()) {
+            this.title = title.trim();
+        }
+        if (url != null && !url.isBlank()) {
+            this.url = url.trim();
+        }
+        if (brandRaw != null && !brandRaw.isBlank()) {
+            this.brandRaw = brandRaw.trim();
+        }
+        if (modelRaw != null && !modelRaw.isBlank()) {
+            this.modelRaw = modelRaw.trim();
+        }
+        if (gtinRaw != null && !gtinRaw.isBlank()) {
+            this.gtinRaw = gtinRaw.trim();
+        }
+        this.lastSeenAt = Instant.now();
+        this.active = true;
+    }
+
+    /**
+     * Marca esta publicación como similar (sin equivalencia exacta confirmada) a un producto canónico.
+     */
+    public void linkAsSimilar(Product similarProduct, BigDecimal confidence, String method) {
+        this.similarToProduct = similarProduct;
+        this.matchConfidence = confidence;
+        this.matchMethod = method;
+        this.lastSeenAt = Instant.now();
+    }
+
     public Long getId() {
         return id;
     }
@@ -163,5 +196,9 @@ public class StoreProduct {
 
     public boolean isActive() {
         return active;
+    }
+
+    public void setActive(boolean active) {
+        this.active = active;
     }
 }

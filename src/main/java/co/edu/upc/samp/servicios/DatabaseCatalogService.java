@@ -4,6 +4,7 @@ import co.edu.upc.samp.datos.jpa.OfferJpaRepository;
 import co.edu.upc.samp.datos.jpa.PriceHistoryJpaRepository;
 import co.edu.upc.samp.datos.jpa.ProductJpaRepository;
 import co.edu.upc.samp.datos.jpa.StoreJpaRepository;
+import co.edu.upc.samp.datos.jpa.StoreProductImageJpaRepository;
 import co.edu.upc.samp.entidades.Money;
 import co.edu.upc.samp.entidades.Offer;
 import co.edu.upc.samp.entidades.PriceHistory;
@@ -13,6 +14,7 @@ import co.edu.upc.samp.entidades.RawOffer;
 import co.edu.upc.samp.entidades.SearchQuery;
 import co.edu.upc.samp.entidades.Store;
 import co.edu.upc.samp.entidades.StoreProduct;
+import co.edu.upc.samp.entidades.StoreProductImage;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -40,6 +42,7 @@ public class DatabaseCatalogService {
     private final PriceHistoryJpaRepository priceHistoryJpaRepository;
     private final ProductJpaRepository productJpaRepository;
     private final StoreJpaRepository storeJpaRepository;
+    private final StoreProductImageJpaRepository storeProductImageJpaRepository;
 
     /**
      * Resumen del estado de persistencia en base de datos para el panel administrativo.
@@ -72,12 +75,14 @@ public class DatabaseCatalogService {
             @Autowired(required = false) OfferJpaRepository offerJpaRepository,
             @Autowired(required = false) PriceHistoryJpaRepository priceHistoryJpaRepository,
             @Autowired(required = false) ProductJpaRepository productJpaRepository,
-            @Autowired(required = false) StoreJpaRepository storeJpaRepository
+            @Autowired(required = false) StoreJpaRepository storeJpaRepository,
+            @Autowired(required = false) StoreProductImageJpaRepository storeProductImageJpaRepository
     ) {
         this.offerJpaRepository = offerJpaRepository;
         this.priceHistoryJpaRepository = priceHistoryJpaRepository;
         this.productJpaRepository = productJpaRepository;
         this.storeJpaRepository = storeJpaRepository;
+        this.storeProductImageJpaRepository = storeProductImageJpaRepository;
     }
 
     /**
@@ -102,7 +107,7 @@ public class DatabaseCatalogService {
         }
         String normalizedCode = storeCode == null ? "" : storeCode.trim().toUpperCase(Locale.ROOT);
         return offerJpaRepository.findByCurrentTrueOrderByFinalPriceRefAsc().stream()
-                .filter(o -> o.getStoreProduct() != null && o.getStoreProduct().getStore() != null)
+                .filter(o -> o.getStoreProduct() != null && o.getStoreProduct().isActive() && o.getStoreProduct().getStore() != null)
                 .filter(o -> o.getStoreProduct().getStore().getCode().equalsIgnoreCase(normalizedCode))
                 .filter(o -> matchesQuery(o, query))
                 .map(this::toRawOffer)
@@ -201,12 +206,20 @@ public class DatabaseCatalogService {
         String brand = product != null && product.getBrand() != null ? product.getBrand().getName() : null;
         String model = product != null ? product.getModel() : null;
         String gtin = extractGtin(sp, product);
-        List<String> images = product == null
-                ? List.of()
-                : product.getImages().stream()
-                .sorted(Comparator.comparingInt(ProductImage::getPosition))
-                .map(ProductImage::getUrl)
-                .toList();
+        List<String> images = List.of();
+        if (storeProductImageJpaRepository != null && sp.getId() != null) {
+            images = storeProductImageJpaRepository.findByStoreProductIdOrderByPositionAsc(sp.getId()).stream()
+                    .map(StoreProductImage::getUrl)
+                    .filter(u -> u != null && (u.startsWith("http://") || u.startsWith("https://")))
+                    .toList();
+        }
+        if (images.isEmpty() && product != null) {
+            images = product.getImages().stream()
+                    .sorted(Comparator.comparingInt(ProductImage::getPosition))
+                    .map(ProductImage::getUrl)
+                    .filter(u -> u != null && (u.startsWith("http://") || u.startsWith("https://")))
+                    .toList();
+        }
 
         return new RawOffer(
                 store.getCode(),

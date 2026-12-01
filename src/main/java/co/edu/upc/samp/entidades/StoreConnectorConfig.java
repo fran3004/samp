@@ -170,6 +170,17 @@ public class StoreConnectorConfig {
         return evidenceUrl;
     }
 
+    /**
+     * Registra la marca de tiempo de la última verificación de {@code robots.txt}.
+     */
+    public void markRobotsChecked() {
+        this.robotsCheckedAt = Instant.now();
+    }
+
+    public Instant getRobotsCheckedAt() {
+        return robotsCheckedAt;
+    }
+
     public int getTtlMinutes() {
         return ttlMinutes;
     }
