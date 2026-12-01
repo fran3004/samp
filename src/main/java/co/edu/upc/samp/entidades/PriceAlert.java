@@ -90,6 +90,14 @@ public class PriceAlert {
         return id;
     }
 
+    public void setId(Long id) {
+        this.id = id;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+
     public User getUser() {
         return user;
     }

@@ -13,4 +13,14 @@ public class ValidationException extends SampException {
     public ValidationException(String message) {
         super(message, "Corrige los campos señalados antes de guardar.");
     }
+
+    /**
+     * Construye una excepción de validación con mensaje y sugerencia personalizada.
+     *
+     * @param message  detalle del campo inválido
+     * @param userHint recomendación accionable para el usuario
+     */
+    public ValidationException(String message, String userHint) {
+        super(message, userHint);
+    }
 }

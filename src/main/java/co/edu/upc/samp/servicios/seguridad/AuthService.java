@@ -5,6 +5,7 @@ import co.edu.upc.samp.datos.jpa.UserJpaRepository;
 import co.edu.upc.samp.entidades.Role;
 import co.edu.upc.samp.entidades.User;
 import co.edu.upc.samp.entidades.excepciones.DuplicateEntityException;
+import co.edu.upc.samp.entidades.excepciones.EntityNotFoundException;
 import co.edu.upc.samp.entidades.excepciones.ValidationException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -141,6 +142,76 @@ public class AuthService {
             return userJpaRepository.findAll();
         }
         return new ArrayList<>(fallbackUsersByEmail.values());
+    }
+
+    /**
+     * Busca un usuario por su identificador único.
+     *
+     * @param id identificador del usuario
+     * @return usuario encontrado o vacío
+     */
+    public Optional<User> findById(Long id) {
+        if (id == null) {
+            return Optional.empty();
+        }
+        if (userJpaRepository != null) {
+            return userJpaRepository.findById(id);
+        }
+        return fallbackUsersByEmail.values().stream()
+                .filter(u -> id.equals(u.getId()))
+                .findFirst();
+    }
+
+    /**
+     * Activa o desactiva la cuenta de un usuario (operación exclusiva de {@code ADMIN}).
+     *
+     * @param userId           identificador del usuario objetivo
+     * @param actingAdminEmail correo del administrador actual (para evitar autodesactivación)
+     * @return usuario actualizado
+     */
+    public User toggleUserEnabled(Long userId, String actingAdminEmail) {
+        User target = findById(userId)
+                .orElseThrow(() -> new EntityNotFoundException("usuario", userId));
+        if (actingAdminEmail != null && target.getEmail().equalsIgnoreCase(actingAdminEmail.trim())) {
+            throw new ValidationException("No puedes desactivar tu propia cuenta de administrador.");
+        }
+        if (target.isEnabled()) {
+            target.disable();
+        } else {
+            target.enable();
+        }
+        if (userJpaRepository != null) {
+            return userJpaRepository.save(target);
+        }
+        return target;
+    }
+
+    /**
+     * Concede o retira el rol {@code ADMIN} a un usuario (evitando que el administrador actual pierda su propio rol).
+     *
+     * @param userId           identificador del usuario objetivo
+     * @param actingAdminEmail correo del administrador actual
+     * @return usuario actualizado
+     */
+    public User toggleAdminRole(Long userId, String actingAdminEmail) {
+        User target = findById(userId)
+                .orElseThrow(() -> new EntityNotFoundException("usuario", userId));
+        if (actingAdminEmail != null && target.getEmail().equalsIgnoreCase(actingAdminEmail.trim())) {
+            throw new ValidationException("No puedes retirar tu propio rol de administrador.");
+        }
+        if (target.hasRole("ADMIN")) {
+            target.removeRole("ADMIN");
+        } else {
+            Role adminRole = (roleJpaRepository != null)
+                    ? roleJpaRepository.findByNameIgnoreCase("ADMIN")
+                    .orElseGet(() -> roleJpaRepository.save(new Role("ADMIN")))
+                    : new Role("ADMIN");
+            target.addRole(adminRole);
+        }
+        if (userJpaRepository != null) {
+            return userJpaRepository.save(target);
+        }
+        return target;
     }
 
     /**

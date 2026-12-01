@@ -109,6 +109,32 @@ public class User {
         this.deletedAt = Instant.now();
     }
 
+    /**
+     * Reactiva la cuenta del usuario limpiando su marca de borrado lógico.
+     */
+    public void enable() {
+        this.enabled = true;
+        this.deletedAt = null;
+    }
+
+    /**
+     * Elimina un rol específico del usuario.
+     *
+     * @param roleName nombre del rol a retirar
+     */
+    public void removeRole(String roleName) {
+        if (roleName == null) {
+            return;
+        }
+        this.roles.removeIf(r -> r.getName().equalsIgnoreCase(roleName));
+    }
+
+    public void setLocale(String locale) {
+        if (locale != null && !locale.isBlank()) {
+            this.locale = locale.trim();
+        }
+    }
+
     public Long getId() {
         return id;
     }

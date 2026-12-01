@@ -37,18 +37,22 @@ public class SecurityConfig {
     @Profile("!consola & !console & !scraper")
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
-                .csrf(csrf -> csrf.ignoringRequestMatchers("/api/**"))
+                .csrf(csrf -> csrf.ignoringRequestMatchers("/api/ai/**", "/api/search/**", "/api/escanear/**"))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(
                                 "/", "/index", "/resultados", "/producto/**", "/comparar",
-                                "/asistente", "/armador-pc", "/escanear", "/estados", "/menus", "/sistema",
+                                "/asistente", "/armador-pc", "/escanear/**", "/estados", "/menus", "/sistema",
                                 "/entrar", "/registro",
-                                "/api/search/**", "/api/ai/**", "/api/health",
+                                "/api/search/**", "/api/ai/**", "/api/escanear/**", "/api/health",
                                 "/assets/**", "/css/**", "/js/**", "/images/**",
                                 "/actuator/health", "/v3/api-docs/**", "/swagger-ui/**"
                         ).permitAll()
                         .requestMatchers("/admin/**", "/api/admin/**").hasRole("ADMIN")
-                        .requestMatchers("/cuenta/**", "/favoritos/**", "/alertas/**").hasAnyRole("REGISTERED", "ADMIN")
+                        .requestMatchers(
+                                "/cuenta/**", "/favoritos/**", "/alertas/**",
+                                "/notificaciones/**", "/armados/**",
+                                "/api/favoritos/**", "/api/alertas/**", "/api/armados/**"
+                        ).hasAnyRole("REGISTERED", "ADMIN")
                         .anyRequest().permitAll()
                 )
                 .formLogin(form -> form
