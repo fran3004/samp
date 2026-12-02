@@ -71,9 +71,9 @@
    <div class="empty" th:if="${#lists.isEmpty(groups)}">
     <span class="art"><svg class="ic xl"><use href="#i-search"/></svg></span>
     <h3 th:text="'No encontramos «' + ${queryText} + '»'">Sin resultados</h3>
-    <p>Revisamos las 5 tiendas configuradas para Colombia. Prueba con otra palabra clave, escanea el GTIN o pregúntale al asistente IA.</p>
+    <p>Revisamos las 5 tiendas configuradas para Colombia. Prueba con otra palabra clave o pregúntale al asistente IA.</p>
     <div class="row wrapf" style="--g:10px;justify-content:center">
-     <a class="btn btn-s" th:href="@{/escanear}"><svg class="ic sm"><use href="#i-barcode"/></svg>Escanear GTIN</a>
+     <a class="btn btn-s" th:href="@{/resultados}">Ver todo el catálogo</a>
      <a class="btn btn-p" th:href="@{/asistente(q=${rawQuery})}"><svg class="ic sm"><use href="#i-spark"/></svg>Preguntar a la IA</a>
     </div>
    </div>
@@ -141,12 +141,6 @@
   </section>
  </div>
 </div></main>
-
-<div class="cmpbar" role="region" aria-label="Comparar">
- <svg class="ic"><use href="#i-cols"/></svg>
- <b style="font-size:14px">Comparar productos lado a lado</b>
- <a class="btn btn-t sm" th:href="@{/comparar(currency=${currency})}">Comparar</a>
-</div>
 
 <th:block th:replace="~{fragments/layout :: footer(null)}"></th:block>
 </body></html>

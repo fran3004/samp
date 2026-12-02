@@ -47,25 +47,20 @@
 .cat:hover { background: var(--act-50); }
 .cat:hover .ci { transform: translateY(-4px) rotate(-6deg); }
 
-.bento { display: grid; grid-template-columns: 1.25fr 1fr; grid-template-rows: auto auto; gap: 24px; }
-.bx { border-radius: var(--r-xl); padding: 36px; position: relative; overflow: hidden; min-height: 320px; display: flex; flex-direction: column; }
+.bento { display: grid; grid-template-columns: 1.25fr 1fr; gap: 24px; }
+.bx { border-radius: var(--r-xl); padding: 36px; position: relative; overflow: hidden; min-height: 360px; display: flex; flex-direction: column; }
 .bx h3 { font-size: 32px; max-width: 15ch; }
 .bx p { color: var(--ink-2); margin-top: 12px; max-width: 38ch; }
 .bx .go { margin-top: auto; padding-top: 24px; }
-.bx.ia { grid-row: span 2; background: var(--night); color: #fff; }
+.bx.ia { background: var(--night); color: #fff; }
 .bx.ia p { color: #AFBDCD; }
-.bx.pc { background: var(--surf); }
-.bx.sc { background: linear-gradient(160deg, #E7F9F7, #E8F1FE); }
+.bx.pc { background: linear-gradient(160deg, var(--surf), #E8F1FE); }
 
 .chatp { margin-top: 24px; display: grid; gap: 12px; }
 .bub { max-width: 88%; padding: 14px 18px; border-radius: 20px; font-size: 15px; line-height: 1.5; }
 .bub.u { justify-self: end; background: var(--act); color: #fff; border-bottom-right-radius: 6px; }
 .bub.a { background: #16293F; color: #DCE6F1; border-bottom-left-radius: 6px; }
 .tool { display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 12px; border-radius: var(--pill); background: #1B3049; color: #9FB3C8; font: 600 12px var(--f-mono); }
-
-.vf { position: absolute; right: 28px; bottom: 28px; width: 170px; height: 120px; border-radius: 18px; background: #0B1726; overflow: hidden; display: grid; place-items: center; }
-.vf .bc { width: 100px; height: 50px; background: repeating-linear-gradient(90deg, #fff 0 2px, transparent 2px 4px, #fff 4px 7px, transparent 7px 9px, #fff 9px 10px, transparent 10px 13px); }
-.vf .lz { position: absolute; left: 14px; right: 14px; top: 30px; height: 2px; background: var(--teal); --laser: 58px; animation: laser 2.2s var(--ease-io) infinite; }
 
 .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; }
 .step { padding: 32px; border-radius: var(--r-lg); background: #fff; box-shadow: inset 0 0 0 1.5px var(--line); }

@@ -99,7 +99,7 @@
     let w = 0, i = 0, del = false, stop = false;
     ['focus', 'keydown', 'pointerdown'].forEach(ev => inp.addEventListener(ev, () => {
       stop = true;
-      inp.placeholder = 'Escribe un producto o código de barras';
+      inp.placeholder = 'Escribe el producto o marca que buscas';
     }));
     (function step() {
       if (stop) return;

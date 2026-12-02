@@ -53,13 +53,8 @@ class WebPresentationTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("/js/pages/asistente.js")));
 
-        mockMvc.perform(get("/escanear").param("gtin", "3017620422003"))
-                .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Nutella")));
-
-        mockMvc.perform(get("/comparar"))
-                .andExpect(status().isOk())
-                .andExpect(content().string(containsString("/css/pages/comparar.css")));
+        mockMvc.perform(get("/escanear")).andExpect(status().isNotFound());
+        mockMvc.perform(get("/comparar")).andExpect(status().isNotFound());
 
         mockMvc.perform(get("/css/base/tokens.css")).andExpect(status().isOk());
         mockMvc.perform(get("/js/core/icons-sprite.js")).andExpect(status().isOk());

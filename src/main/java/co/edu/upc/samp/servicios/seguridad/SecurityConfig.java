@@ -10,7 +10,7 @@ import org.springframework.security.web.SecurityFilterChain;
 
 /**
  * Configuración de seguridad web de SAMP con control de acceso por roles:
- * acceso público para búsqueda y comparación, perfil {@code REGISTERED} para cuenta/favoritos/alertas
+ * acceso público para exploración unificada de tiendas, perfil {@code REGISTERED} para cuenta/favoritos/alertas
  * y perfil {@code ADMIN} para administración de tiendas, conectores y usuarios.
  */
 @Configuration
@@ -37,13 +37,13 @@ public class SecurityConfig {
     @Profile("!consola & !console & !scraper")
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
-                .csrf(csrf -> csrf.ignoringRequestMatchers("/api/ai/**", "/api/search/**", "/api/escanear/**"))
+                .csrf(csrf -> csrf.ignoringRequestMatchers("/api/ai/**", "/api/search/**"))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(
-                                "/", "/index", "/resultados", "/producto/**", "/comparar",
-                                "/asistente", "/armador-pc", "/escanear/**", "/estados", "/menus", "/sistema",
+                                "/", "/index", "/resultados", "/producto/**",
+                                "/asistente", "/armador-pc", "/estados", "/menus", "/sistema",
                                 "/entrar", "/registro",
-                                "/api/search/**", "/api/ai/**", "/api/escanear/**", "/api/health",
+                                "/api/search/**", "/api/ai/**", "/api/health",
                                 "/assets/**", "/css/**", "/js/**", "/images/**",
                                 "/actuator/health", "/v3/api-docs/**", "/swagger-ui/**"
                         ).permitAll()

@@ -1,6 +1,6 @@
 # SAMP — Sistema Automatizado de Mejores Precios
 
-**SAMP** es un comparador inteligente de precios para **Colombia** que reúne ofertas de **5 tiendas** (**Mercado Libre**, **Amazon**, **Falabella**, **AliExpress** y **Temu**), calcula el **precio total transparente** (producto + envío + impuestos, sin inventar costos desconocidos), ofrece **historial de precios de 30 días** con recomendación *Comprar / Esperar*, incluye **escáner de código de barras (ZXing) y búsqueda visual por foto (Gemini Vision)**, un **asistente de IA conversacional con armador de configuraciones validado por 10 reglas de compatibilidad**, y un **panel administrativo con ingesta paralela en vivo**.
+**SAMP** es una plataforma web pensada para **facilitar la búsqueda y compra de productos desde un solo lugar** en **Colombia**, evitando explorar tienda por tienda. Reúne ofertas de **5 tiendas** (**Mercado Libre**, **Amazon**, **Falabella**, **AliExpress** y **Temu**), calcula el **precio total transparente** (producto + envío + impuestos, sin inventar costos desconocidos), ofrece **historial de precios de 30 días** con recomendación *Comprar / Esperar*, un **asistente de IA conversacional con armador por presupuesto validado por 10 reglas de compatibilidad**, y un **panel administrativo con ingesta paralela en vivo**.
 
 - **Aplicación en producción (Render):** https://samp-web-in9u.onrender.com
 - **Salud del servicio (Actuator):** https://samp-web-in9u.onrender.com/actuator/health
@@ -17,8 +17,8 @@
 | **Base de datos** | PostgreSQL 17 + `pgvector` (Supabase `us-east-1` en producción / Docker Compose local), Hibernate `ddl-auto: validate`, Flyway (`V1`–`V5`, 52 tablas) |
 | **Persistencia Consola** | Archivos JSON con **Gson** y `ArrayList` (`--spring.profiles.active=consola`) |
 | **Ingesta y Scraping** | Jsoup `1.18.3`, Resilience4j `2.3.0` (`RateLimiter`), respeto estricto de `robots.txt` (sin evasión de captchas ni bloqueos), respaldo transparente `DEMO` |
-| **IA y Visión** | `AiProvider` intercambiable: **Google Gemini API** (`gemini-3.1-flash-lite`, texto + visión) y **`MockAiProvider`** determinístico + 10 herramientas de solo lectura + guardrails |
-| **Escáner y Caché** | ZXing `3.5.3` (EAN-13, EAN-8, UPC, CODE-128), Caffeine Cache, tasas USD/COP en vivo (`open.er-api.com`) |
+| **IA** | `AiProvider` intercambiable: **Google Gemini API** (`gemini-3.1-flash-lite`) y **`MockAiProvider`** determinístico + 10 herramientas de solo lectura + guardrails |
+| **Caché y Divisas** | Caffeine Cache, tasas USD/COP en vivo (`open.er-api.com`) |
 | **Pruebas y Calidad** | JUnit 5, MockMvc, **ArchUnit `1.5.1`** (4 capas), **WireMock `3.10.0`**, **Testcontainers** (`pgvector/pgvector:pg17`) |
 | **Despliegue y CI/CD** | Docker multi-etapa (`eclipse-temurin:25-jre`), Render Blueprint (`render.yaml`), GitHub Actions (`ci.yml` y `scraper.yml` cada 6 h) |
 
@@ -36,7 +36,7 @@ flowchart LR
         JOB["ScrapeRunner\n(Perfil scraper — GitHub Actions)"]
     end
     subgraph Servicios["Capa Servicios (co.edu.upc.samp.servicios)"]
-        CORE["SearchService · PriceCalculator · ExchangeRateService\nBuyOrWaitAdvisor · BarcodeAndVisionService\nUserAccountService · AdminService"]
+        CORE["SearchService · PriceCalculator · ExchangeRateService\nBuyOrWaitAdvisor · UserAccountService · AdminService"]
         ING["ScrapeOrchestrator · OfferNormalizer\nDataQualityValidator · StoreConnector (5 tiendas)"]
         AI["AiOrchestrator · ToolRegistry (10 tools)\nBuildValidationService (10 CompatibilityRule)\nProductMatcher (3 MatchStrategy)"]
     end
@@ -129,7 +129,7 @@ Todas las variables se configuran en `.env` (local, ignorado por git) o en el pa
 | `SAMP_DB_PASSWORD` | `samp_local_dev` | Contraseña de base de datos. |
 | `SAMP_DB_POOL_SIZE` | `5` | Tamaño máximo del pool HikariCP. |
 | `SAMP_AI_PROVIDER` | `mock` | Proveedor de IA inicial: `mock` (determinístico local) o `gemini` (Google Gemini API). También conmutable en vivo desde `/admin`. |
-| `SAMP_AI_MODEL` | `gemini-3.1-flash-lite` | Modelo Gemini para chat y visión multimodal. |
+| `SAMP_AI_MODEL` | `gemini-3.1-flash-lite` | Modelo Gemini para el asistente conversacional y armador. |
 | `GEMINI_API_KEY` | *(vacía)* | Clave de Google AI Studio. Si está vacía, SAMP cae automáticamente a `MockAiProvider`. |
 | `PORT` / `SERVER_PORT` | `8080` | Puerto HTTP (`PORT` tiene prioridad para compatibilidad automática con Render). |
 | `SAMP_DEFAULT_CURRENCY` | `COP` | Moneda por defecto (`COP` o `USD`). |
@@ -147,11 +147,11 @@ Las cuentas iniciales se siembran con contraseñas cifradas en **BCrypt** tanto 
 |---|---|---|---|
 | **ADMIN** (+ `REGISTERED`) | `admin@samp.co` | `AdminSamp2026!` | Todo lo de usuario registrado + panel `/admin` (tiendas, conectores, ingesta en vivo con barra de progreso, usuarios, proveedor de IA en caliente). |
 | **REGISTERED** | `comprador@samp.co` | `Comprador2026!` | Cuenta personal `/cuenta`: favoritos, alertas de precio con notificaciones internas, armados guardados y preferencias de moneda/idioma. |
-| **Público (sin sesión)** | — | — | Búsqueda, comparación transparente, ficha de producto con historial 30 días, asistente IA (`/asistente`) y escáner (`/escanear`). También puede crear su propia cuenta en `/registro` o desde la consola. |
+| **Público (sin sesión)** | — | — | Búsqueda unificada en 5 tiendas, ficha de producto con historial 30 días y asistente IA (`/asistente`). También puede crear su propia cuenta en `/registro` o desde la consola. |
 
 ---
 
-## Pruebas automatizadas (45 pruebas en 12 suites)
+## Pruebas automatizadas (44 pruebas en 12 suites)
 
 Ejecuta toda la suite de verificación con:
 ```powershell
@@ -166,7 +166,7 @@ Ejecuta toda la suite de verificación con:
 | `BusinessServicesTest` | `ProductMatcher` (3 niveles), `BuyOrWaitAdvisor`, `AiGuardrails` (PII vs GTIN) y `AiOrchestrator`. |
 | `CatalogFallbackConnectorTest` | Conector de respaldo transparente `DEMO` por texto y GTIN. |
 | `ConnectorWireMockTest` | 7 pruebas HTTP reales con **WireMock**: `__NEXT_DATA__` (Falabella), DOM (Amazon), `_init_data_` (AliExpress), `robots.txt` (`Disallow` y desafío JS), HTTP `403`/`429` y detección ética de captchas. |
-| `IngestionAndScannerTest` | `DataQualityValidator` (9 controles), `ScrapeOrchestrator` paralelo, `ExchangeRateService` y `BarcodeAndVisionService` (ZXing real). |
+| `IngestionPipelineTest` | `DataQualityValidator` (9 controles), `ScrapeOrchestrator` paralelo, `ExchangeRateService` y parsers reales de tiendas. |
 | `UserAccountAndAdminServiceTest` | Favoritos, alertas, notificaciones, preferencias, aislamiento por usuario y operaciones `ADMIN`. |
 | `JsonRepositoryCrudTest` | CRUD completo, unicidad y persistencia Gson/`ArrayList` en archivos JSON. |
 | `ConsoleModeIntegrationTest` | Flujo de catálogo y autenticación en modo consola. |

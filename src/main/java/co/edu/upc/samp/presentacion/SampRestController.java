@@ -1,7 +1,6 @@
 package co.edu.upc.samp.presentacion;
 
 import co.edu.upc.samp.entidades.SearchQuery;
-import co.edu.upc.samp.servicios.BarcodeAndVisionService;
 import co.edu.upc.samp.servicios.ExchangeRateService;
 import co.edu.upc.samp.servicios.SearchService;
 import co.edu.upc.samp.servicios.UserAccountService;
@@ -15,16 +14,14 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.multipart.MultipartFile;
 
-import java.io.IOException;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 
 /**
- * Controlador REST de SAMP documentado con OpenAPI para búsquedas en JSON,
- * consultas interactivas al asistente de IA general, favoritos, escáner ZXing y verificación de estado.
+ * Controlador REST de SAMP documentado con OpenAPI para búsquedas unificadas en JSON,
+ * consultas interactivas al asistente de IA general, favoritos y verificación de estado.
  */
 @RestController
 @RequestMapping("/api")
@@ -33,7 +30,6 @@ public class SampRestController {
     private final SearchService searchService;
     private final AiOrchestrator aiOrchestrator;
     private final UserAccountService userAccountService;
-    private final BarcodeAndVisionService barcodeAndVisionService;
     private final ExchangeRateService exchangeRateService;
     private final ScrapeOrchestrator scrapeOrchestrator;
 
@@ -44,14 +40,12 @@ public class SampRestController {
             SearchService searchService,
             AiOrchestrator aiOrchestrator,
             UserAccountService userAccountService,
-            BarcodeAndVisionService barcodeAndVisionService,
             ExchangeRateService exchangeRateService,
             ScrapeOrchestrator scrapeOrchestrator
     ) {
         this.searchService = searchService;
         this.aiOrchestrator = aiOrchestrator;
         this.userAccountService = userAccountService;
-        this.barcodeAndVisionService = barcodeAndVisionService;
         this.exchangeRateService = exchangeRateService;
         this.scrapeOrchestrator = scrapeOrchestrator;
     }
@@ -132,22 +126,6 @@ public class SampRestController {
         String key = body == null ? "" : body.groupKey();
         boolean saved = userAccountService.toggleFavorite(authentication.getName(), key);
         return Map.of("saved", saved, "groupKey", key);
-    }
-
-    /**
-     * Decodifica un código de barras desde un fotograma o imagen enviada por cámara/archivo usando ZXing.
-     */
-    @PostMapping("/escanear/codigo")
-    public Map<String, Object> decodeBarcodeImage(@RequestParam("image") MultipartFile image) throws IOException {
-        if (image == null || image.isEmpty()) {
-            return Map.of("found", false, "message", "No se recibió ninguna imagen.");
-        }
-        return barcodeAndVisionService.decodeBarcode(image.getBytes())
-                .<Map<String, Object>>map(code -> Map.of(
-                        "found", true,
-                        "code", code,
-                        "redirectUrl", "/escanear?gtin=" + code))
-                .orElseGet(() -> Map.of("found", false, "message", "No se detectó ningún código de barras en la imagen."));
     }
 
     /**

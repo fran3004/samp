@@ -24,13 +24,10 @@
 .lrow .pr { text-align: right; }
 .lrow .pr b { display: block; font: 800 24px var(--f-disp); }
 
-.cmpbar { position: fixed; left: 50%; bottom: 24px; translate: -50% 0; z-index: 30; display: flex; align-items: center; gap: 14px; padding: 10px 10px 10px 18px; border-radius: var(--pill); background: var(--ink); color: #fff; box-shadow: var(--sh-3); }
-
 @media (max-width: 1100px) { .grid { --c: 2; } }
 @media (max-width: 900px) {
   .lay { grid-template-columns: 1fr; }
   .fil { position: static; }
   .lrow { grid-template-columns: 88px 1fr; }
   .lrow .pr { grid-column: 1/-1; text-align: left; }
-  .cmpbar { position: static; translate: none; margin: 24px auto 0; width: max-content; max-width: 100%; }
 }

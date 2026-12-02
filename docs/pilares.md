@@ -174,4 +174,4 @@ El archivo `src/test/java/co/edu/upc/samp/ArchitectureLayersTest.java` (`L21-L44
 2. **Minuto 2 — Encapsulamiento y Herencia:** abre `Money.java:L24-L70` y `AbstractStoreConnector.java:L20-L60`, luego ejecuta `.\mvnw.cmd test -Dtest=DomainAndPriceCalculatorTest,ConnectorWireMockTest`.
 3. **Minuto 3 — Abstracción y Polimorfismo:** abre `BuildValidationService.java:L35-L41` y `ProductMatcher.java:L37-L45`, luego ejecuta `.\mvnw.cmd test -Dtest=CompatibilityRulesTest,BusinessServicesTest`.
 4. **Minuto 4 — Perfil Consola (Fase 2 / JSON + `ArrayList`):** ejecuta `.\iniciar-consola.ps1`, inicia sesión o registra un usuario, crea/actualiza un producto en `data-json/products.json` y busca ofertas.
-5. **Minuto 5 — Producción en vivo:** abre https://samp-web-in9u.onrender.com, muestra una búsqueda con precios transparentes, el asistente IA (`/asistente`), el escáner (`/escanear`) y la barra de progreso de ingesta en `/admin`.
+5. **Minuto 5 — Producción en vivo:** abre https://samp-web-in9u.onrender.com, muestra una búsqueda unificada con precios transparentes, el asistente IA (`/asistente`) y la barra de progreso de ingesta en `/admin`.

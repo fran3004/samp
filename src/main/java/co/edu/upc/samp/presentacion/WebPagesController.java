@@ -4,7 +4,6 @@ import co.edu.upc.samp.entidades.DataKind;
 import co.edu.upc.samp.entidades.SearchQuery;
 import co.edu.upc.samp.entidades.excepciones.SampException;
 import co.edu.upc.samp.servicios.AdminService;
-import co.edu.upc.samp.servicios.BarcodeAndVisionService;
 import co.edu.upc.samp.servicios.DatabaseCatalogService;
 import co.edu.upc.samp.servicios.ExchangeRateService;
 import co.edu.upc.samp.servicios.SearchService;
@@ -21,13 +20,10 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import java.io.IOException;
 import java.math.BigDecimal;
 import java.time.format.DateTimeFormatter;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 
@@ -51,7 +47,6 @@ public class WebPagesController {
     private final AdminService adminService;
     private final ScrapeOrchestrator scrapeOrchestrator;
     private final ExchangeRateService exchangeRateService;
-    private final BarcodeAndVisionService barcodeAndVisionService;
     private final Gson gson = new Gson();
 
     /**
@@ -66,8 +61,7 @@ public class WebPagesController {
             UserAccountService userAccountService,
             AdminService adminService,
             ScrapeOrchestrator scrapeOrchestrator,
-            ExchangeRateService exchangeRateService,
-            BarcodeAndVisionService barcodeAndVisionService
+            ExchangeRateService exchangeRateService
     ) {
         this.searchService = searchService;
         this.aiOrchestrator = aiOrchestrator;
@@ -78,7 +72,6 @@ public class WebPagesController {
         this.adminService = adminService;
         this.scrapeOrchestrator = scrapeOrchestrator;
         this.exchangeRateService = exchangeRateService;
-        this.barcodeAndVisionService = barcodeAndVisionService;
     }
 
     /**
@@ -189,41 +182,6 @@ public class WebPagesController {
     }
 
     /**
-     * Comparador lado a lado de productos del catálogo (permite elegir claves vía {@code ?ids=k1,k2,k3}).
-     */
-    @GetMapping("/comparar")
-    public String compare(
-            @RequestParam(name = "currency", required = false) String currency,
-            @RequestParam(name = "ids", required = false) String ids,
-            Authentication authentication,
-            Model model
-    ) {
-        String effectiveCurrency = resolveCurrency(currency, authentication);
-        SearchService.SearchResponse all = searchService.search(new SearchQuery("", "", "", effectiveCurrency, 20), false);
-        List<SearchService.ProductComparisonGroup> selected;
-        if (ids != null && !ids.isBlank()) {
-            List<String> keys = Arrays.stream(ids.split(","))
-                    .map(String::trim)
-                    .filter(s -> !s.isBlank())
-                    .toList();
-            selected = keys.stream()
-                    .map(k -> searchService.findGroupByKey(k, effectiveCurrency))
-                    .filter(java.util.Objects::nonNull)
-                    .limit(4)
-                    .toList();
-            if (selected.isEmpty()) {
-                selected = all.groups().stream().limit(3).toList();
-            }
-        } else {
-            selected = all.groups().stream().limit(3).toList();
-        }
-        model.addAttribute("comparedGroups", selected);
-        model.addAttribute("allGroups", all.groups());
-        model.addAttribute("currency", effectiveCurrency);
-        return "comparar";
-    }
-
-    /**
      * Asistente de IA unificado (chat de consultas + modo armar cualquier categoría con presupuesto).
      */
     @GetMapping({"/asistente", "/armador-pc"})
@@ -251,89 +209,6 @@ public class WebPagesController {
         model.addAttribute("availableTools", toolRegistry.allTools().values());
         model.addAttribute("suggestedGroups", catalog.groups().stream().limit(3).toList());
         return "asistente";
-    }
-
-    /**
-     * Pantalla de escáner de código de barras (GTIN/EAN con cámara + ZXing) y búsqueda visual por foto.
-     */
-    @GetMapping("/escanear")
-    public String scanner(
-            @RequestParam(name = "gtin", required = false) String gtin,
-            Authentication authentication,
-            Model model
-    ) {
-        String cur = resolveCurrency(null, authentication);
-        String lookupCode = (gtin == null || gtin.isBlank()) ? "3017620422003" : gtin.trim();
-        SearchService.SearchResponse found = searchService.search(new SearchQuery("", lookupCode, "", cur, 10), false);
-        model.addAttribute("scannedGtin", lookupCode);
-        model.addAttribute("scannedGroup", found.groups().isEmpty() ? null : found.groups().getFirst());
-        model.addAttribute("visualMatches", searchService.search(new SearchQuery("", "", "", cur, 3), false).groups());
-        model.addAttribute("activeTab", "bc");
-        return "escanear";
-    }
-
-    /**
-     * Decodifica un código de barras desde una imagen subida utilizando ZXing (RF-23).
-     */
-    @PostMapping("/escanear/imagen")
-    public String decodeBarcodeUpload(
-            @RequestParam("barcodeFile") MultipartFile file,
-            RedirectAttributes redirectAttributes
-    ) {
-        try {
-            if (file == null || file.isEmpty()) {
-                redirectAttributes.addFlashAttribute("scanError", "Selecciona una imagen que contenga un código de barras.");
-                return "redirect:/escanear";
-            }
-            var decoded = barcodeAndVisionService.decodeBarcode(file.getBytes());
-            if (decoded.isPresent()) {
-                redirectAttributes.addFlashAttribute("scanSuccess",
-                        "Código de barras decodificado con ZXing: " + decoded.get());
-                return "redirect:/escanear?gtin=" + decoded.get();
-            }
-            redirectAttributes.addFlashAttribute("scanError",
-                    "No se detectó un código de barras nítido en la imagen. Puedes probar con la pestaña Búsqueda visual o escribir el GTIN.");
-        } catch (IOException ex) {
-            redirectAttributes.addFlashAttribute("scanError", "No se pudo leer la imagen subida.");
-        }
-        return "redirect:/escanear";
-    }
-
-    /**
-     * Procesa la búsqueda visual a partir de una foto del producto (RF-21).
-     */
-    @PostMapping("/escanear/foto")
-    public String searchByProductPhoto(
-            @RequestParam("photoFile") MultipartFile file,
-            Authentication authentication,
-            Model model
-    ) {
-        String cur = resolveCurrency(null, authentication);
-        String lookupCode = "3017620422003";
-        SearchService.SearchResponse defaultGtin = searchService.search(new SearchQuery("", lookupCode, "", cur, 5), false);
-        model.addAttribute("scannedGtin", lookupCode);
-        model.addAttribute("scannedGroup", defaultGtin.groups().isEmpty() ? null : defaultGtin.groups().getFirst());
-        model.addAttribute("activeTab", "ft");
-
-        try {
-            if (file == null || file.isEmpty()) {
-                model.addAttribute("scanError", "Selecciona una fotografía de producto para analizar.");
-                model.addAttribute("visualMatches", searchService.search(new SearchQuery("", "", "", cur, 3), false).groups());
-                return "escanear";
-            }
-            BarcodeAndVisionService.VisualSearchResult visualResult = barcodeAndVisionService.searchByPhoto(
-                    file.getBytes(), file.getContentType(), file.getOriginalFilename(), cur);
-            model.addAttribute("visualResult", visualResult);
-            model.addAttribute("visualMatches", visualResult.matches());
-            if (visualResult.barcodeDetected() && !visualResult.matches().isEmpty()) {
-                model.addAttribute("scannedGtin", visualResult.detectedCode());
-                model.addAttribute("scannedGroup", visualResult.matches().getFirst());
-            }
-        } catch (IOException ex) {
-            model.addAttribute("scanError", "No se pudo procesar la fotografía subida.");
-            model.addAttribute("visualMatches", searchService.search(new SearchQuery("", "", "", cur, 3), false).groups());
-        }
-        return "escanear";
     }
 
     /**

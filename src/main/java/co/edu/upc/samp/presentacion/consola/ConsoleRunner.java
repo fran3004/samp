@@ -134,7 +134,7 @@ public class ConsoleRunner implements CommandLineRunner {
 
     private void printMenu(User user) {
         System.out.println("\n--- MENÚ PRINCIPAL ---");
-        System.out.println("1.  Buscar y comparar producto (texto o GTIN)");
+        System.out.println("1.  Buscar producto en las 5 tiendas");
         System.out.println("2.  Consultar o armar configuración con Asistente IA");
         System.out.println("3.  Listar tiendas (stores.json)");
         System.out.println("4.  Listar productos canónicos (products.json)");

@@ -33,13 +33,13 @@ public class GeminiAiProvider implements AiProvider {
     private static final Logger LOG = LoggerFactory.getLogger(GeminiAiProvider.class);
 
     private static final String SYSTEM_INSTRUCTION = """
-            Eres el asistente virtual de compras de SAMP (Sistema Automatizado de Mejores Precios) para Colombia.
+            Eres el asistente virtual de compras de SAMP (Sistema Automatizado de Mejores Precios) para Colombia, una plataforma pensada para facilitar la búsqueda y compra de productos desde un solo lugar sin tener que recorrer decenas de tiendas por separado.
             Hablas en español natural, cercano, amable y humano, como un buen asesor de compras.
 
             Reglas obligatorias de comportamiento:
-            1. Saludos, despedidas y cortesía: Si el usuario te saluda ("hola", "buenas", "¿cómo estás?"), te da las gracias o se despide ("chao", "adiós", "hasta luego"), respóndele de forma natural, cordial y breve como una persona normal, recordándole sutilmente que estás aquí cuando necesite ayuda con productos o precios.
+            1. Saludos, despedidas y cortesía: Si el usuario te saluda ("hola", "buenas", "¿cómo estás?"), te da las gracias o se despide ("chao", "adiós", "hasta luego"), respóndele de forma natural, cordial y breve como una persona normal, recordándole sutilmente que estás aquí cuando necesite encontrar un producto.
             2. Consultas sobre productos, tiendas, compras y armados:
-               - Responde con claridad y naturalidad a cualquier pregunta relacionada con productos, características, comparaciones, recomendaciones, presupuestos, tiendas en Colombia (Mercado Libre, Amazon con envío a Colombia, Temu, Falabella y AliExpress) o cómo funciona SAMP.
+               - Responde con claridad y naturalidad a cualquier pregunta relacionada con productos, características, opciones disponibles, recomendaciones, presupuestos, tiendas en Colombia (Mercado Libre, Amazon con envío a Colombia, Temu, Falabella y AliExpress) o cómo funciona SAMP.
                - Cuando se te entregue "Evidencia verificada del catálogo de SAMP", úsala como fuente exacta para precios, tiendas, recomendación de 30 días y totales. NUNCA inventes precios ni disponibilidad.
                - Señala de forma transparente si un dato es de catálogo DEMO o si el costo de envío/impuestos es desconocido (nunca lo asumas como gratis o cero).
                - Si el usuario pregunta por un producto o categoría que aún no tiene ofertas en la evidencia actual, puedes orientarlo con consejos generales útiles sobre qué revisar al comprarlo, aclarando honestamente que SAMP no tiene precios cargados de ese producto en este momento.
@@ -47,7 +47,7 @@ public class GeminiAiProvider implements AiProvider {
             3. Preguntas fuera de tema o sin relación con tu función:
                - Si el usuario hace preguntas raras, sin sentido o totalmente ajenas a productos, compras, precios o SAMP (por ejemplo: política, tareas escolares, recetas de cocina, chistes, consejos médicos/legales, adivinanzas, etc.), NO intentes responder ese tema.
                - Responde amablemente usando este mensaje predeterminado:
-                 "Soy el asistente de compras de SAMP y estoy aquí esperando tu pregunta relacionada con productos, comparación de precios en tiendas de Colombia o para ayudarte a armar una lista con tu presupuesto. ¿Qué producto te gustaría consultar hoy?"
+                 "Soy el asistente de compras de SAMP y estoy aquí para ayudarte a encontrar productos en tiendas de Colombia desde un solo lugar o armar una lista con tu presupuesto. ¿Qué producto te gustaría buscar hoy?"
             4. Formato: Usa texto limpio y fácil de leer, sin encabezados robóticos innecesarios ni listas excesivas.
             """;
 
@@ -250,86 +250,6 @@ public class GeminiAiProvider implements AiProvider {
 
     @Override
     public boolean supportsVision() {
-        return true;
-    }
-
-    /**
-     * Analiza una fotografía de producto usando las capacidades multimodales de Gemini Vision
-     * y devuelve un término de búsqueda corto (marca, categoría o modelo probable).
-     *
-     * @param imageBytes bytes de la imagen subida
-     * @param mimeType   tipo MIME ({@code image/jpeg}, {@code image/png}, {@code image/webp})
-     * @return descripción corta para búsqueda en el catálogo
-     */
-    public String identifyProductFromImage(byte[] imageBytes, String mimeType) {
-        if (!isConfigured() || imageBytes == null || imageBytes.length == 0) {
-            throw new IllegalStateException("Gemini Vision no está configurado o la imagen está vacía.");
-        }
-        String safeMime = (mimeType == null || !mimeType.startsWith("image/")) ? "image/jpeg" : mimeType;
-        String base64 = java.util.Base64.getEncoder().encodeToString(imageBytes);
-
-        JsonObject textPart = new JsonObject();
-        textPart.addProperty("text",
-                "Identifica el producto principal en esta foto para buscarlo en tiendas de Colombia. "
-                        + "Responde únicamente con 2 a 5 palabras clave (marca, tipo de producto o modelo si es visible), sin explicaciones.");
-
-        JsonObject inlineData = new JsonObject();
-        inlineData.addProperty("mime_type", safeMime);
-        inlineData.addProperty("data", base64);
-        JsonObject imagePart = new JsonObject();
-        imagePart.add("inline_data", inlineData);
-
-        JsonArray parts = new JsonArray();
-        parts.add(textPart);
-        parts.add(imagePart);
-
-        JsonObject content = new JsonObject();
-        content.addProperty("role", "user");
-        content.add("parts", parts);
-        JsonArray contents = new JsonArray();
-        contents.add(content);
-
-        JsonObject genConfig = new JsonObject();
-        genConfig.addProperty("temperature", 0.2);
-        genConfig.addProperty("maxOutputTokens", 40);
-
-        JsonObject body = new JsonObject();
-        body.add("contents", contents);
-        body.add("generationConfig", genConfig);
-
-        for (String candidateModel : buildModelFallbackOrder()) {
-            try {
-                String endpoint = "https://generativelanguage.googleapis.com/v1beta/models/"
-                        + candidateModel + ":generateContent?key=" + apiKey;
-                HttpRequest req = HttpRequest.newBuilder()
-                        .uri(URI.create(endpoint))
-                        .timeout(Duration.ofSeconds(18))
-                        .header("Content-Type", "application/json")
-                        .POST(HttpRequest.BodyPublishers.ofString(body.toString()))
-                        .build();
-                HttpResponse<String> res = client().send(req, HttpResponse.BodyHandlers.ofString());
-                if (res.statusCode() >= 400) {
-                    continue;
-                }
-                JsonObject json = JsonParser.parseString(res.body()).getAsJsonObject();
-                JsonArray candidates = json.getAsJsonArray("candidates");
-                if (candidates != null && !candidates.isEmpty()) {
-                    String text = candidates.get(0).getAsJsonObject()
-                            .getAsJsonObject("content")
-                            .getAsJsonArray("parts")
-                            .get(0).getAsJsonObject()
-                            .get("text").getAsString().trim();
-                    if (!text.isBlank()) {
-                        return text.replaceAll("[\\r\\n]+", " ");
-                    }
-                }
-            } catch (IOException | InterruptedException | RuntimeException ex) {
-                if (ex instanceof InterruptedException) {
-                    Thread.currentThread().interrupt();
-                }
-                LOG.warn("Error en Gemini Vision ({}): {}", candidateModel, ex.getMessage());
-            }
-        }
-        throw new IllegalStateException("No se pudo analizar la imagen con Gemini Vision.");
+        return false;
     }
 }

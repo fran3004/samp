@@ -9,20 +9,17 @@
 <section class="hero">
  <div class="wrap">
   <h1 class="rv" style="--i:1">¿Qué quieres <em>comprar?</em></h1>
-  <p class="lead rv" style="--i:2">Buscamos el mismo producto en Mercado Libre, Amazon, Temu, Falabella y AliExpress, mostrando el total real: precio, envío e impuestos, con fecha y fuente.</p>
+  <p class="lead rv" style="--i:2">Encuentra y compra lo que buscas desde un solo lugar: reunimos Mercado Libre, Amazon, Temu, Falabella y AliExpress con precio total transparente en COP y acceso directo a cada tienda.</p>
   <form class="bigsearch rv" style="--i:3" th:action="@{/resultados}" method="get" role="search">
    <svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>
-   <input name="q" aria-label="Buscar productos o códigos de barras" data-type="Sony WH-1000XM5|Logitech G502 HERO|Freidora de Aire Ninja|3017620422003" autocomplete="off">
-   <a class="ibtn cam tip" data-tip="Buscar con una foto" th:href="@{/escanear#foto}" aria-label="Buscar con una foto"><svg class="ic lg"><use href="#i-camera"/></svg></a>
-   <a class="ibtn tip" data-tip="Escanear código de barras" th:href="@{/escanear}" aria-label="Escanear código de barras"><svg class="ic lg"><use href="#i-barcode"/></svg></a>
-   <button class="btn btn-p" type="submit">Comparar</button>
+   <input name="q" aria-label="Buscar productos en las 5 tiendas" data-type="Sony WH-1000XM5|Logitech G502 HERO|Freidora de Aire Ninja|Audífonos Bluetooth" autocomplete="off">
+   <button class="btn btn-p" type="submit">Buscar</button>
   </form>
   <div class="try rv" style="--i:4">Prueba:
    <a th:href="@{/resultados(q='Sony WH-1000XM5')}">Sony WH-1000XM5</a>
    <a th:href="@{/resultados(q='Logitech G502')}">Logitech G502</a>
    <a th:href="@{/resultados(q='Freidora Ninja')}">Freidora Ninja</a>
    <a th:href="@{/asistente(modo='BUILD')}"><svg class="ic sm"><use href="#i-spark"/></svg>Armar lista con IA</a>
-   <a th:href="@{/resultados(gtin='3017620422003')}"><span class="mono">3017620422003</span></a>
   </div>
   <div class="prog rv" style="--i:5" data-progress aria-live="polite">
    <span class="pstore" th:each="st : ${storeStatuses}"
@@ -82,31 +79,24 @@
 </div></section>
 
 <section class="sec" style="padding-top:32px"><div class="wrap">
- <div class="sec-h io"><div><span class="eyebrow">Más que buscar</span><h2 style="margin-top:12px">Tres formas de llegar al mejor precio</h2></div></div>
+ <div class="sec-h io"><div><span class="eyebrow">Compra inteligente</span><h2 style="margin-top:12px">Todo en un solo lugar, sin recorrer mil tiendas</h2></div></div>
  <div class="bento">
   <article class="bx ia io">
    <span class="chip teal" style="align-self:flex-start"><svg class="ic"><use href="#i-spark"/></svg>Asistente IA general</span>
    <h3 style="margin-top:20px">Consulta productos o arma cualquier lista con presupuesto.</h3>
    <p>El asistente usa exclusivamente 10 herramientas de solo lectura sobre SAMP. Cada precio citado se valida contra el catálogo antes de mostrarse.</p>
    <div class="chatp">
-    <div class="bub u">¿Conviene comprar hoy los Sony WH-1000XM5 o esperar?</div>
-    <div class="row wrapf" style="--g:8px"><span class="tool">buscar_productos</span><span class="tool">comparar_ofertas</span><span class="tool">prediccion_compra ✓</span></div>
-    <div class="bub a">Comparamos Mercado Libre, Amazon y Falabella en COP con tasa fechada e historial de 30 días, señalando envíos e impuestos reales o DEMO.</div>
+    <div class="bub u">¿Dónde puedo conseguir los Sony WH-1000XM5 y conviene comprar hoy?</div>
+    <div class="row wrapf" style="--g:8px"><span class="tool">buscar_productos</span><span class="tool">historial_precios</span><span class="tool">prediccion_compra ✓</span></div>
+    <div class="bub a">Reunimos Mercado Libre, Amazon y Falabella en COP con tasa fechada e historial de 30 días, señalando envíos e impuestos reales o DEMO.</div>
    </div>
    <div class="go"><a class="btn btn-t" th:href="@{/asistente}">Abrir el asistente IA <svg class="ic sm"><use href="#i-right"/></svg></a></div>
   </article>
   <article class="bx pc io" style="--i:1">
-   <span class="chip blue" style="align-self:flex-start"><svg class="ic"><use href="#i-layers"/></svg>Armador general</span>
-   <h3 style="margin-top:20px">Arma setups, kits, regalos o PC dentro de tu presupuesto.</h3>
-   <p>Validamos tu presupuesto, advertimos si algún envío es desconocido y revisamos compatibilidad técnica cuando aplica.</p>
+   <span class="chip blue" style="align-self:flex-start"><svg class="ic"><use href="#i-layers"/></svg>Armador con presupuesto</span>
+   <h3 style="margin-top:20px">Arma setups, kits, regalos o PC desde un solo lugar.</h3>
+   <p>Validamos tu presupuesto, advertimos si algún envío es desconocido y revisamos compatibilidad técnica para que compres seguro.</p>
    <div class="go"><a class="link" th:href="@{/asistente(modo='BUILD')}">Empezar una configuración <svg class="ic sm"><use href="#i-arrow"/></svg></a></div>
-  </article>
-  <article class="bx sc io" style="--i:2">
-   <span class="chip teal" style="align-self:flex-start"><svg class="ic"><use href="#i-barcode"/></svg>Escáner GTIN</span>
-   <h3 style="margin-top:20px">Escanea o escribe el código de barras.</h3>
-   <p style="max-width:26ch">Verifica equivalencia exacta por GTIN/EAN y compara en segundos contra las tiendas en línea.</p>
-   <div class="vf" aria-hidden="true"><span class="bc"></span><span class="lz"></span></div>
-   <div class="go"><a class="link" th:href="@{/escanear}">Abrir el escáner <svg class="ic sm"><use href="#i-arrow"/></svg></a></div>
   </article>
  </div>
 </div></section>

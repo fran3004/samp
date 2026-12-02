@@ -5,7 +5,6 @@ import co.edu.upc.samp.entidades.Money;
 import co.edu.upc.samp.entidades.RawOffer;
 import co.edu.upc.samp.entidades.SearchQuery;
 import co.edu.upc.samp.entidades.Store;
-import co.edu.upc.samp.servicios.BarcodeAndVisionService;
 import co.edu.upc.samp.servicios.BuyOrWaitAdvisor;
 import co.edu.upc.samp.servicios.ExchangeRateService;
 import co.edu.upc.samp.servicios.PriceCalculator;
@@ -15,28 +14,19 @@ import co.edu.upc.samp.servicios.conectores.AmazonScraperConnector;
 import co.edu.upc.samp.servicios.conectores.CatalogFallbackConnector;
 import co.edu.upc.samp.servicios.conectores.ConnectorSelector;
 import co.edu.upc.samp.servicios.conectores.FalabellaScraperConnector;
-import co.edu.upc.samp.servicios.conectores.MercadoLibreScraperConnector;
 import co.edu.upc.samp.servicios.conectores.RobotsPolicy;
 import co.edu.upc.samp.servicios.conectores.SuccessRatePolicy;
-import org.jsoup.Jsoup;
-import org.jsoup.nodes.Document;
 import co.edu.upc.samp.servicios.emparejamiento.BrandModelMatchStrategy;
 import co.edu.upc.samp.servicios.emparejamiento.GtinMatchStrategy;
 import co.edu.upc.samp.servicios.emparejamiento.ProductMatcher;
 import co.edu.upc.samp.servicios.emparejamiento.TextSimilarityMatchStrategy;
-import co.edu.upc.samp.servicios.ia.GeminiAiProvider;
 import co.edu.upc.samp.servicios.ingesta.DataQualityValidator;
 import co.edu.upc.samp.servicios.ingesta.OfferNormalizer;
 import co.edu.upc.samp.servicios.ingesta.ScrapeOrchestrator;
-import com.google.zxing.BarcodeFormat;
-import com.google.zxing.MultiFormatWriter;
-import com.google.zxing.client.j2se.MatrixToImageWriter;
-import com.google.zxing.common.BitMatrix;
+import org.jsoup.Jsoup;
+import org.jsoup.nodes.Document;
 import org.junit.jupiter.api.Test;
 
-import javax.imageio.ImageIO;
-import java.awt.image.BufferedImage;
-import java.io.ByteArrayOutputStream;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -45,11 +35,10 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Pruebas unitarias de la Prioridad 2: validación de calidad de datos, tasas de cambio dinámicas,
- * orquestador de ingesta ({@link ScrapeOrchestrator}) y decodificación real de códigos de barras
- * con ZXing ({@link BarcodeAndVisionService}).
+ * Pruebas unitarias del pipeline de ingesta: validación de calidad de datos, tasas de cambio dinámicas,
+ * orquestador de ingesta ({@link ScrapeOrchestrator}) y parsers reales de tiendas.
  */
-class IngestionAndScannerTest {
+class IngestionPipelineTest {
 
     @Test
     void dataQualityValidatorShouldComputeCompletenessAndDetectOutliersOrMissingFields() {
@@ -138,7 +127,6 @@ class IngestionAndScannerTest {
         assertThat(summary.completenessPct().doubleValue()).isGreaterThanOrEqualTo(80.0);
         assertThat(orchestrator.recentExecutions()).isNotEmpty();
 
-        // Probar ingesta paralela asíncrona con progreso real (0 -> 100%)
         var initial = orchestrator.startAsyncRun(List.of("Sony WH-1000XM5"), "MANUAL", "LOCAL");
         assertThat(initial.jobId()).isNotBlank();
         assertThat(initial.totalSteps()).isEqualTo(6);
@@ -160,40 +148,10 @@ class IngestionAndScannerTest {
     }
 
     @Test
-    void barcodeAndVisionServiceShouldDecodeRealEan13ImageUsingZxing() throws Exception {
-        CatalogFallbackConnector fallback = new CatalogFallbackConnector();
-        SearchService searchService = new SearchService(
-                List.of(new MercadoLibreScraperConnector(new RobotsPolicy(), "SAMPTest/1.0")),
-                fallback,
-                new PriceCalculator(),
-                new ProductMatcher(List.of(new GtinMatchStrategy())),
-                new BuyOrWaitAdvisor()
-        );
-        BarcodeAndVisionService service = new BarcodeAndVisionService(
-                searchService, new GeminiAiProvider("", "gemini-3.1-flash-lite"));
-
-        // Generar una imagen PNG real de código de barras EAN-13 (Nutella: 3017620422003)
-        BitMatrix matrix = new MultiFormatWriter().encode("3017620422003", BarcodeFormat.EAN_13, 360, 140);
-        BufferedImage barcodeImage = MatrixToImageWriter.toBufferedImage(matrix);
-        ByteArrayOutputStream baos = new ByteArrayOutputStream();
-        ImageIO.write(barcodeImage, "png", baos);
-        byte[] pngBytes = baos.toByteArray();
-
-        assertThat(service.decodeBarcode(pngBytes)).contains("3017620422003");
-
-        var visualResult = service.searchByPhoto(pngBytes, "image/png", "barcode.png", "COP");
-        assertThat(visualResult.barcodeDetected()).isTrue();
-        assertThat(visualResult.detectedCode()).isEqualTo("3017620422003");
-        assertThat(visualResult.matches()).isNotEmpty();
-        assertThat(visualResult.matches().getFirst().canonicalTitle()).containsIgnoringCase("Nutella");
-    }
-
-    @Test
     void storeParsersShouldExtractRealPricesBrandsAndHdImagesFromFalabellaAmazonAndAliExpress() throws Exception {
         RobotsPolicy robots = new RobotsPolicy();
         String ua = "SAMPTest/1.0";
 
-        // 1. Falabella __NEXT_DATA__ JSON
         String falabellaHtml = """
                 <html><body><script id="__NEXT_DATA__" type="application/json">
                 {"props":{"pageProps":{"results":[
@@ -217,7 +175,6 @@ class IngestionAndScannerTest {
         assertThat(falOffers.getFirst().dataKind()).isEqualTo(DataKind.REAL);
         assertThat(falOffers.getFirst().imageUrls()).containsExactly("https://media.falabella.com.co/falabellaCO/71325049_1/public");
 
-        // 2. Amazon DOM (a > h2 > span + s-image + a-price)
         String amazonHtml = """
                 <html><body>
                 <div data-component-type="s-search-result" data-asin="B07GBZ4Q68">
@@ -241,7 +198,6 @@ class IngestionAndScannerTest {
         assertThat(amzOffers.getFirst().currency()).isEqualTo("USD");
         assertThat(amzOffers.getFirst().imageUrls()).containsExactly("https://m.media-amazon.com/images/I/61ZCKIYRU6L._AC_UY218_.jpg");
 
-        // 3. AliExpress _init_data_ JSON (con moneda COP y URL protocolo-relativa //)
         String aliHtml = """
                 <html><body><script>
                 window._dida_config_._init_data_ = {"data":{"root":{"fields":{"mods":{"itemList":{"content":[

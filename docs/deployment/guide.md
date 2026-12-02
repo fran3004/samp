@@ -14,7 +14,7 @@ Esta guía describe paso a paso cómo desplegar **SAMP — Sistema Automatizado 
 flowchart LR
     U["Usuario / Navegador"] -->|HTTPS| R["Render Web Service\n(Docker: eclipse-temurin:25-jre)\nsamp-web"]
     R -->|JDBC SSL\nSession Pooler IPv4| DB[("Supabase PostgreSQL 17\n+ pgvector (us-east-1)")]
-    R -->|API REST / Vision| G["Gemini API\n(o MockAiProvider)"]
+    R -->|API REST| G["Gemini API\n(o MockAiProvider)"]
     GH["GitHub Actions\nscraper.yml (cada 6h)"] -->|JDBC SSL\nSession Pooler IPv4| DB
     GH -->|Scraping ético\nrobots.txt| T["Tiendas Colombia\n(Falabella, Amazon, AliExpress,\nMercado Libre, Temu)"]
 ```
@@ -95,9 +95,8 @@ Una vez Render marque `samp-web` como **Live** en `https://<tu-app>.onrender.com
 3. **Autenticación y roles:**
    - Entra en `/entrar` con `comprador@samp.co` / `Comprador2026!` → verifica `/cuenta` (favoritos, alertas, preferencias) y comprueba que `/admin` devuelve `403`.
    - Entra con `admin@samp.co` / `AdminSamp2026!` → verifica `/admin`, lanza una ingesta con la **barra de progreso en vivo** y comprueba el historial de ejecuciones.
-4. **Asistente IA y escáner:**
-   - Prueba `/asistente` (chat por texto y armado de PC con presupuesto).
-   - Prueba `/escanear` (código de barras GTIN `0027242923232` o carga de imagen).
+4. **Asistente IA:**
+   - Prueba `/asistente` (chat por texto y armado con presupuesto).
 5. **Documentación OpenAPI:**
    - Verifica `https://<tu-app>.onrender.com/swagger-ui.html`.
 

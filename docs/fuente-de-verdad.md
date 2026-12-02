@@ -40,7 +40,7 @@ Si dos fuentes chocan, manda la de menor número.
 | Extracción | Jsoup (HTML), HttpClient/WebClient (APIs y feeds), Playwright para Java (solo si hace falta JS) |
 | Resiliencia | **Resilience4j** para rate limiter, retry con backoff y circuit breaker (se descarta Bucket4j para no duplicar librerías) |
 | Caché | Caffeine |
-| IA | Interfaz propia `AiProvider` (Spring AI opcional), Gemini, `MockProvider`; ZXing para códigos de barras |
+| IA | Interfaz propia `AiProvider` (Spring AI opcional), Gemini, `MockProvider` |
 | API | REST con Springdoc OpenAPI; SSE para el chat de IA |
 | Pruebas | JUnit 5, Mockito, Testcontainers (imagen con pgvector), ArchUnit, WireMock, MockMvc |
 | CI y programación | GitHub Actions: build y pruebas, y workflow programado de scraping |
@@ -89,5 +89,4 @@ Ver `docs/uml/er-base-de-datos.md`: 46 → **52 tablas**.
 | Neon vs. Supabase | Supabase |
 | Scraping «último recurso» | Híbrido: se usa el conector que mejor funcione, con respaldo automático y permiso documentado |
 | Fig. 2 con 5 herramientas de IA vs. tabla con 10 | Son 10 (`AiTool`) |
-| RF-23 marcado como IA | Es búsqueda (escáner de código de barras en el navegador) |
 | `price_history` por `offer_id` vs. una oferta vigente | `offers` es append-only con `is_current`; `price_history` conserva `offer_id` y añade `store_product_id` |
