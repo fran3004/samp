@@ -31,7 +31,7 @@ import java.util.Locale;
 /**
  * Controlador principal de vistas Thymeleaf de SAMP.
  *
- * <p>Sirve todas las pantallas fieles a {@code mockups/v2/} conectándolas exclusivamente
+ * <p>Sirve todas las pantallas públicas, de cuenta y administración conectándolas exclusivamente
  * a la capa de {@code servicios} para mantener intacta la arquitectura de 4 capas.
  */
 @Controller

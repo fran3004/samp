@@ -1,6 +1,4 @@
-# Product
-
-<!-- impeccable:product-schema 1 -->
+# Product — SAMP
 
 ## Platform
 
@@ -43,7 +41,7 @@ Preferencia visual confirmada por el usuario (2026-11-17): SAMP debe verse y sen
 
 ## Evidence on Hand
 
-- Documentos del proyecto: `docs/referencias/Especificacion_Tecnica_SAMP.pdf`, `docs/superpowers/specs/2026-11-17-samp-design.md`, `docs/superpowers/plans/2026-11-17-samp-implementation.md`.
+- Documentos del proyecto: `docs/referencias/Especificacion_Tecnica_SAMP.pdf`, `docs/referencias/SAMP-Documentacion-Tecnica-v2.0.pdf`, `docs/fuente-de-verdad.md` y `docs/pilares.md`.
 - Datos reales disponibles vía Open Food Facts Prices (por ejemplo, el GTIN 3017620422003 devuelve precios por ubicación) y datos de demostración de las tres APIs gratuitas.
 - No hay clientes, testimonios, reseñas, prensa, métricas de uso ni fotografías propias. No se deben inventar.
 

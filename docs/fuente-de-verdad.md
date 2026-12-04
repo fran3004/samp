@@ -1,6 +1,6 @@
 # SAMP — Fuente de verdad
 
-Versión: 2026-12-03. Reemplaza al diseño `docs/superpowers/specs/2026-11-17-samp-design.md` y al plan `docs/superpowers/plans/2026-11-17-samp-implementation.md`, ambos escritos sobre la v1.0.
+Versión: 2026-12-04. Documento rector de arquitectura y decisiones vigentes de SAMP.
 
 ## 1. Orden de autoridad
 1. **Este documento** (decisiones del equipo tomadas después de la v2.0 y actualizadas tras la auditoría integral del 2026-12-03).
@@ -15,7 +15,7 @@ Si dos fuentes chocan, manda la de menor número.
 | Tema | Decisión |
 |---|---|
 | Nombre oficial | **SAMP — Sistema Automatizado de Mejores Precios**. |
-| Arquitectura | Monolito modular Spring Boot 3.5.16 + Thymeleaf (réplica fiel de `mockups/v2/`, con tarjetas limpias de altura uniforme que acotan títulos en previsualización a 1–2 líneas y muestran el nombre completo únicamente al abrir el detalle `/producto/{id}`). Un solo despliegue en Render. Sin frontend separado. |
+| Arquitectura | Monolito modular Spring Boot 3.5.16 + Thymeleaf (plantillas del servidor con hoja CSS consolidada `samp-core.css`, tarjetas limpias de altura uniforme que acotan títulos en previsualización a 1–2 líneas y muestran el nombre completo únicamente al abrir el detalle `/producto/{id}`). Un solo despliegue en Render. Sin frontend separado. |
 | Modos de ejecución | El **mismo JAR** soporta 3 perfiles: **web** (por defecto, Thymeleaf + Supabase), **`scraper`** (sin servidor web, escribe en Supabase desde GitHub Actions) y **`console`** (sin servidor web, menú interactivo con `ArrayList` + CRUD en archivos JSON con Gson, para cumplir Fase 2 e ítem 5.4 de la rúbrica). |
 | Base de datos | Supabase PostgreSQL 17 (`samp`, `fwdjrtmmiqsurxgeruee`, `us-east-1`) con `pgvector`, usada como PostgreSQL normal (JDBC + Flyway). Sin SDK ni auth de Supabase. Localmente: Docker Compose con `pgvector/pgvector:pg17`. |
 | Tiendas objetivo (Colombia) | 5 tiendas para Colombia (`.com.co`): **Mercado Libre**, **Amazon**, **Temu**, **Falabella** y **AliExpress**. |
