@@ -29,7 +29,9 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * Normalizador de ofertas crudas hacia el modelo relacional de SAMP ({@code products},
@@ -38,6 +40,15 @@ import java.util.Optional;
  */
 @Service
 public class OfferNormalizer {
+
+    /**
+     * Identificadores sintéticos de la semilla {@code DEMO} ({@code V5} y {@code CatalogFallbackConnector}).
+     * Se desactivan automáticamente cuando una tienda obtiene catálogo real verificado.
+     */
+    public static final Set<String> SYNTHETIC_DEMO_EXTERNAL_IDS = Set.of(
+            "MCO-XM5-01", "FAL-XM5-01", "MCO-G502-01", "ALI-G502-01",
+            "FAL-AIR-01", "MCO-AIR-01", "TEMU-HUB-01", "ALI-HUB-01", "MCO-NUT-01"
+    );
 
     private final PriceCalculator priceCalculator;
     private final StoreJpaRepository storeJpaRepository;
@@ -102,7 +113,7 @@ public class OfferNormalizer {
     }
 
     /**
-     * Desactiva publicaciones heredadas defectuosas sin imagen ni URL de producto real (ej. URL raíz de tienda)
+     * Desactiva publicaciones heredadas defectuosas sin imagen/URL real y retira filas sintéticas {@code DEMO}
      * cuando una tienda obtiene ofertas reales con imágenes válidas.
      */
     @Transactional
@@ -117,12 +128,15 @@ public class OfferNormalizer {
         Store store = storeOpt.get();
         int cleaned = 0;
         for (StoreProduct sp : storeProductJpaRepository.findByStoreIdAndActiveTrue(store.getId())) {
+            boolean syntheticDemo = sp.getExternalId() != null
+                    && SYNTHETIC_DEMO_EXTERNAL_IDS.contains(sp.getExternalId().trim().toUpperCase(Locale.ROOT));
             boolean genericUrl = sp.getUrl() == null
                     || sp.getUrl().equalsIgnoreCase(store.getBaseUrl())
-                    || sp.getUrl().equalsIgnoreCase("https://www.falabella.com.co/falabella-co");
+                    || sp.getUrl().equalsIgnoreCase("https://www.falabella.com.co/falabella-co")
+                    || sp.getUrl().startsWith("https://www.aliexpress.us/");
             boolean noSpImages = storeProductImageJpaRepository.findByStoreProductIdOrderByPositionAsc(sp.getId()).isEmpty();
             boolean noCanonicalImages = sp.getProduct() == null || sp.getProduct().getImages().isEmpty();
-            if (genericUrl || (noSpImages && noCanonicalImages)) {
+            if (syntheticDemo || genericUrl || (noSpImages && noCanonicalImages)) {
                 sp.setActive(false);
                 storeProductJpaRepository.save(sp);
                 offerJpaRepository.findFirstByStoreProductIdAndCurrentTrue(sp.getId()).ifPresent(o -> {
@@ -133,6 +147,38 @@ public class OfferNormalizer {
             }
         }
         return cleaned;
+    }
+
+    /**
+     * Indica si la tienda ya cuenta con al menos una oferta activa extraída por un conector real ({@code SCRAPER}),
+     * evitando que fallos transitorios de red sobrescriban precios reales con precios fijos {@code DEMO}.
+     */
+    public boolean hasActiveRealOffers(String storeCode) {
+        if (!isPersistenceEnabled() || storeProductImageJpaRepository == null) {
+            return false;
+        }
+        Optional<Store> storeOpt = storeJpaRepository.findByCodeIgnoreCase(storeCode);
+        if (storeOpt.isEmpty()) {
+            return false;
+        }
+        Store store = storeOpt.get();
+        for (StoreProduct sp : storeProductJpaRepository.findByStoreIdAndActiveTrue(store.getId())) {
+            String ext = sp.getExternalId() == null ? "" : sp.getExternalId().trim().toUpperCase(Locale.ROOT);
+            if (SYNTHETIC_DEMO_EXTERNAL_IDS.contains(ext)) {
+                continue;
+            }
+            if (offerJpaRepository.findFirstByStoreProductIdAndCurrentTrue(sp.getId()).isEmpty()) {
+                continue;
+            }
+            boolean hasScraperImage = storeProductImageJpaRepository
+                    .findByStoreProductIdOrderByPositionAsc(sp.getId())
+                    .stream()
+                    .anyMatch(img -> "SCRAPER".equalsIgnoreCase(img.getSource()));
+            if (hasScraperImage) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

@@ -605,27 +605,20 @@ public class WebPagesController {
         return groups.stream()
                 .sorted(java.util.Comparator
                         .<SearchService.ProductComparisonGroup, Boolean>comparing(
-                                g -> g.bestOffer().completeTotal(), java.util.Comparator.reverseOrder())
+                                g -> g.bestOffer().dataKind() == DataKind.REAL, java.util.Comparator.reverseOrder())
                         .thenComparing(g -> g.offers().size(), java.util.Comparator.reverseOrder())
-                        .thenComparing(g -> g.bestOffer().totalInTarget().getAmount(), java.util.Comparator.reverseOrder()))
+                        .thenComparing(g -> g.bestOffer().completeTotal(), java.util.Comparator.reverseOrder())
+                        .thenComparing(g -> g.bestOffer().totalInTarget().getAmount()))
                 .limit(maxItems)
                 .toList();
     }
 
     private BigDecimal parseMoneyInput(String raw, String currency) {
-        if (raw == null || raw.isBlank()) {
+        BigDecimal parsed = co.edu.upc.samp.servicios.conectores.ScrapingStoreConnector.parseFlexibleAmount(raw, currency);
+        if (parsed == null) {
             throw new IllegalArgumentException("Ingresa un valor numérico válido.");
         }
-        String cleaned = raw.replaceAll("[^0-9.,]", "").trim();
-        if (cleaned.isEmpty()) {
-            throw new IllegalArgumentException("Ingresa un valor numérico válido.");
-        }
-        if ("COP".equalsIgnoreCase(currency)) {
-            cleaned = cleaned.replace(".", "").replace(",", ".");
-        } else {
-            cleaned = cleaned.replace(",", "");
-        }
-        return new BigDecimal(cleaned);
+        return parsed;
     }
 
     private String sanitizeLocalRedirect(String target, String fallback) {

@@ -11,4 +11,6 @@ import java.util.List;
 public interface PriceHistoryJpaRepository extends JpaRepository<PriceHistory, Long> {
 
     List<PriceHistory> findByStoreProductProductIdOrderByRecordedAtAsc(Long productId);
+
+    List<PriceHistory> findByStoreProductProductIdAndStoreProductActiveTrueOrderByRecordedAtAsc(Long productId);
 }

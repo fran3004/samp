@@ -15,8 +15,11 @@ import java.io.IOException;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Clase abstracta para conectores basados en scraping HTML con Jsoup.
@@ -29,6 +32,10 @@ import java.util.concurrent.atomic.AtomicLong;
 public abstract class ScrapingStoreConnector extends AbstractStoreConnector {
 
     private static final int TIMEOUT_MS = 5000;
+    private static final Pattern SEPARATED_DECIMAL_OR_GROUP = Pattern.compile("(\\d)\\s*([.,])\\s*(\\d)");
+    private static final Pattern PRICE_TOKEN_PATTERN = Pattern.compile(
+            "\\d{1,3}(?:[.,]\\d{3})+(?:[.,]\\d{1,2})?|\\d+(?:[.,]\\d{1,2})?"
+    );
     private final RobotsPolicy robotsPolicy;
     private final String userAgent;
     private final long minDelayMs;
@@ -84,6 +91,15 @@ public abstract class ScrapingStoreConnector extends AbstractStoreConnector {
      */
     protected abstract List<RawOffer> parseDocument(Document document, SearchQuery query);
 
+    /**
+     * Cookies regionales/monetarias opcionales por tienda (sin sesión de usuario ni evasión).
+     *
+     * @return mapa de cookies HTTP a enviar en la consulta pública
+     */
+    protected Map<String, String> customCookies() {
+        return Map.of();
+    }
+
     @Override
     protected List<RawOffer> executeSearch(SearchQuery query) {
         String searchUrl = buildSearchUrl(query);
@@ -95,12 +111,16 @@ public abstract class ScrapingStoreConnector extends AbstractStoreConnector {
         }
         applyPoliteDelay();
         try {
-            Connection.Response response = Jsoup.connect(searchUrl)
+            Connection connection = Jsoup.connect(searchUrl)
                     .userAgent(userAgent)
                     .header("Accept-Language", "es-CO,es;q=0.9")
                     .timeout(TIMEOUT_MS)
-                    .ignoreHttpErrors(true)
-                    .execute();
+                    .ignoreHttpErrors(true);
+            Map<String, String> cookies = customCookies();
+            if (cookies != null && !cookies.isEmpty()) {
+                connection.cookies(cookies);
+            }
+            Connection.Response response = connection.execute();
 
             int status = response.statusCode();
             if (status == 403 || status == 429 || status == 503) {
@@ -142,27 +162,82 @@ public abstract class ScrapingStoreConnector extends AbstractStoreConnector {
     }
 
     /**
-     * Limpia cadenas de precio en formato colombiano o internacional (por ejemplo, {@code $ 1.299.900} o {@code 49.99}).
+     * Limpia cadenas de precio en formato colombiano o internacional (por ejemplo,
+     * {@code $ 1.299.900}, {@code COP 122,785.00}, {@code US $50,50} o {@code $39.99})
+     * extrayendo únicamente el primer monto numérico para evitar concatenar descuentos
+     * o precios tachados adyacentes en el DOM.
      *
      * @param rawPrice texto crudo de precio
      * @param currency moneda esperada
      * @return valor numérico parseado o {@code null} si no es válido
      */
     protected BigDecimal parsePrice(String rawPrice, String currency) {
+        return parseFlexibleAmount(rawPrice, currency);
+    }
+
+    /**
+     * Parsea de forma determinista el primer monto monetario presente en una cadena de texto,
+     * resolviendo separadores de miles y decimales tanto en convención colombiana ({@code 179.385},
+     * {@code 398.438,74}, {@code 50,50}) como anglosajona ({@code 122,785.00}, {@code 39.99}).
+     *
+     * @param rawPrice cadena cruda con símbolos de moneda o texto adicional
+     * @param currency código ISO de moneda esperada ({@code COP}, {@code USD}, etc.)
+     * @return monto positivo/cero parseado o {@code null} si la entrada no contiene un número válido
+     */
+    public static BigDecimal parseFlexibleAmount(String rawPrice, String currency) {
         if (rawPrice == null || rawPrice.isBlank()) {
             return null;
         }
-        String cleaned = rawPrice.replaceAll("[^0-9.,]", "").trim();
-        if (cleaned.isEmpty()) {
+        String collapsed = SEPARATED_DECIMAL_OR_GROUP.matcher(rawPrice.trim()).replaceAll("$1$2$3");
+        collapsed = SEPARATED_DECIMAL_OR_GROUP.matcher(collapsed).replaceAll("$1$2$3");
+
+        Matcher matcher = PRICE_TOKEN_PATTERN.matcher(collapsed);
+        if (!matcher.find()) {
             return null;
         }
-        try {
-            if ("COP".equalsIgnoreCase(currency)) {
-                cleaned = cleaned.replace(".", "").replace(",", ".");
+        String token = matcher.group();
+        if (token.isEmpty()) {
+            return null;
+        }
+
+        int lastDot = token.lastIndexOf('.');
+        int lastComma = token.lastIndexOf(',');
+        String normalized;
+
+        if (lastDot >= 0 && lastComma >= 0) {
+            if (lastDot > lastComma) {
+                // Formato 122,785.00 -> ',' miles, '.' decimal
+                normalized = token.replace(",", "");
             } else {
-                cleaned = cleaned.replace(",", "");
+                // Formato 398.438,74 -> '.' miles, ',' decimal
+                normalized = token.replace(".", "").replace(",", ".");
             }
-            return new BigDecimal(cleaned);
+        } else if (lastComma >= 0) {
+            int firstComma = token.indexOf(',');
+            int digitsAfter = token.length() - lastComma - 1;
+            if (firstComma != lastComma || digitsAfter == 3) {
+                // Múltiples comas (1,299,900) o grupo exacto de miles (89,900 / 1,250)
+                normalized = token.replace(",", "");
+            } else {
+                // Decimal con coma (US $50,50 / 14,9)
+                normalized = token.replace(",", ".");
+            }
+        } else if (lastDot >= 0) {
+            int firstDot = token.indexOf('.');
+            int digitsAfter = token.length() - lastDot - 1;
+            if (firstDot != lastDot || digitsAfter == 3) {
+                // Múltiples puntos (1.349.900) o grupo exacto de miles (179.385 / 1.250)
+                normalized = token.replace(".", "");
+            } else {
+                // Decimal con punto (39.99 / 129053.00)
+                normalized = token;
+            }
+        } else {
+            normalized = token;
+        }
+
+        try {
+            return new BigDecimal(normalized);
         } catch (NumberFormatException e) {
             return null;
         }

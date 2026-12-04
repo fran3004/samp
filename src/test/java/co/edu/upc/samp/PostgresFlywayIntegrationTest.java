@@ -114,11 +114,11 @@ class PostgresFlywayIntegrationTest {
     private OfferNormalizer offerNormalizer;
 
     @Test
-    void flywayV1ToV6AndSeedDataLoadCleanlyAndMatchJpaSchema() {
+    void flywayV1ToV7AndSeedDataLoadCleanlyAndMatchJpaSchema() {
         Integer appliedMigrations = jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM flyway_schema_history WHERE success = TRUE", Integer.class);
         assertNotNull(appliedMigrations);
-        assertEquals(6, appliedMigrations);
+        assertEquals(7, appliedMigrations);
 
         assertEquals(5, storeJpaRepository.count());
         assertTrue(productJpaRepository.count() >= 5);

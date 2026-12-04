@@ -15,13 +15,22 @@ import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Conector de scraping respetuoso para Mercado Libre Colombia ({@code MERCADOLIBRE_CO}).
+ *
+ * <p>Extrae siempre el precio vigente actual ({@code poly-price__current} /
+ * {@code ui-search-price__second-line}), ignorando precios anteriores tachados
+ * ({@code andes-money-amount--previous}) y montos mensuales de cuotas.
  */
 @Component
 public class MercadoLibreScraperConnector extends ScrapingStoreConnector {
+
+    private static final Pattern MCO_ID_PATTERN = Pattern.compile("(MCO-?\\d{6,14})", Pattern.CASE_INSENSITIVE);
 
     public MercadoLibreScraperConnector(
             RobotsPolicy robotsPolicy,
@@ -52,23 +61,31 @@ public class MercadoLibreScraperConnector extends ScrapingStoreConnector {
                 break;
             }
             Element titleLink = card.selectFirst("a.poly-component__title, a.ui-search-link__title-card, h2 a");
-            Element priceEl = card.selectFirst("span.andes-money-amount__fraction");
+            Element priceEl = selectCurrentPriceFraction(card);
             if (titleLink == null || priceEl == null) {
                 continue;
             }
             BigDecimal price = parsePrice(priceEl.text(), "COP");
-            if (price == null) {
+            if (price == null || price.compareTo(BigDecimal.ZERO) <= 0) {
                 continue;
             }
             String url = titleLink.absUrl("href");
+            if (url.isBlank()) {
+                url = titleLink.attr("href");
+            }
+            if (url.isBlank() || (!url.startsWith("http://") && !url.startsWith("https://"))) {
+                continue;
+            }
+            String cleanUrl = stripFragmentAndTracking(url);
+            String externalId = extractMcoId(cleanUrl);
             String imgUrl = extractImageFromElement(card);
-            boolean freeShipping = card.text().toLowerCase().contains("envío gratis");
+            boolean freeShipping = card.text().toLowerCase(Locale.ROOT).contains("envío gratis");
 
             results.add(new RawOffer(
                     storeCode(),
-                    "ML-" + Math.abs(url.hashCode()),
+                    externalId,
                     titleLink.text().trim(),
-                    url,
+                    cleanUrl,
                     price,
                     "COP",
                     freeShipping ? BigDecimal.ZERO : null,
@@ -87,5 +104,38 @@ public class MercadoLibreScraperConnector extends ScrapingStoreConnector {
             index++;
         }
         return results;
+    }
+
+    private Element selectCurrentPriceFraction(Element card) {
+        Element explicitCurrent = card.selectFirst(
+                "div.poly-price__current span.andes-money-amount__fraction, "
+                        + "div.ui-search-price__second-line span.andes-money-amount__fraction"
+        );
+        if (explicitCurrent != null) {
+            return explicitCurrent;
+        }
+        for (Element fraction : card.select("span.andes-money-amount__fraction")) {
+            if (fraction.closest("s, del, .andes-money-amount--previous, .poly-price__installments, "
+                    + "[class*='installment'], [class*='original']") != null) {
+                continue;
+            }
+            return fraction;
+        }
+        return null;
+    }
+
+    private String extractMcoId(String url) {
+        Matcher matcher = MCO_ID_PATTERN.matcher(url);
+        if (matcher.find()) {
+            return matcher.group(1).toUpperCase(Locale.ROOT).replace("-", "");
+        }
+        return "ML-" + Math.abs(url.hashCode());
+    }
+
+    private String stripFragmentAndTracking(String url) {
+        int hashIdx = url.indexOf('#');
+        String withoutHash = hashIdx > 0 ? url.substring(0, hashIdx) : url;
+        int qIdx = withoutHash.indexOf('?');
+        return qIdx > 0 ? withoutHash.substring(0, qIdx) : withoutHash;
     }
 }

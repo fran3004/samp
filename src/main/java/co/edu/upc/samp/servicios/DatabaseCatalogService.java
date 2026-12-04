@@ -169,7 +169,8 @@ public class DatabaseCatalogService {
     }
 
     private List<BuyOrWaitAdvisor.PricePoint> aggregateDailyHistory(Product product, PriceCalculator priceCalculator) {
-        List<PriceHistory> rows = priceHistoryJpaRepository.findByStoreProductProductIdOrderByRecordedAtAsc(product.getId());
+        List<PriceHistory> rows = priceHistoryJpaRepository
+                .findByStoreProductProductIdAndStoreProductActiveTrueOrderByRecordedAtAsc(product.getId());
         if (rows.isEmpty()) {
             return List.of();
         }
@@ -259,9 +260,16 @@ public class DatabaseCatalogService {
                     .toList();
         }
 
+        String extUpper = sp.getExternalId() == null ? "" : sp.getExternalId().trim().toUpperCase(Locale.ROOT);
+        boolean isSyntheticDemo = co.edu.upc.samp.servicios.ingesta.OfferNormalizer.SYNTHETIC_DEMO_EXTERNAL_IDS
+                .contains(extUpper);
+        co.edu.upc.samp.entidades.DataKind effectiveKind = isSyntheticDemo
+                ? co.edu.upc.samp.entidades.DataKind.DEMO
+                : store.getDataKind();
+
         Map<String, String> attrs = new java.util.LinkedHashMap<>();
         attrs.put("categoria", categoryName);
-        attrs.put("fuente", store.getDataKind() == co.edu.upc.samp.entidades.DataKind.REAL ? "Catálogo en vivo" : "Catálogo de ejemplo");
+        attrs.put("fuente", effectiveKind == co.edu.upc.samp.entidades.DataKind.REAL ? "Catálogo en vivo" : "Catálogo de ejemplo");
 
         return new RawOffer(
                 store.getCode(),
@@ -278,7 +286,7 @@ public class DatabaseCatalogService {
                 brand,
                 model,
                 gtin,
-                store.getDataKind(),
+                effectiveKind,
                 images,
                 attrs,
                 offer.getCheckedAt()

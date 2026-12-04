@@ -346,23 +346,46 @@ public class ScrapeOrchestrator {
                 executionEntity = executionJpaRepository.save(new ConnectorExecution(cfg, trigger, runner));
             }
 
+            if (connector instanceof CatalogFallbackConnector && offerNormalizer.hasActiveRealOffers(store.getCode())) {
+                String preservedNote = "Se conservan las ofertas reales vigentes en BD tras restricción temporal de la tienda.";
+                recordLog(executionEntity, "INFO", preservedNote);
+                finishExecution(executionEntity, "SUCCESS", 0, 0, 0, 0, 0,
+                        BigDecimal.valueOf(100.00).setScale(2, RoundingMode.HALF_UP), null);
+                ExecutionSummary preserved = new ExecutionSummary(
+                        executionEntity != null ? executionEntity.getId() : null,
+                        store.getCode(), store.getName(), connectorName, "SUCCESS", trigger, runner,
+                        0, 0, 0, 0, 0, BigDecimal.valueOf(100.00).setScale(2, RoundingMode.HALF_UP),
+                        preservedNote, startedAt, Instant.now()
+                );
+                recordMemorySummary(preserved);
+                return preserved;
+            }
+
             List<RawOffer> collected = new ArrayList<>();
             int errors = 0;
             int consecutiveEmpty = 0;
             String lastError = null;
 
             for (String term : queries) {
-                SearchQuery q = term.matches("\\d{8,14}")
+                boolean numericGtin = term.matches("\\d{8,14}");
+                if (numericGtin && !(connector instanceof CatalogFallbackConnector)
+                        && ("ALIEXPRESS_CO".equalsIgnoreCase(store.getCode())
+                        || "TEMU_CO".equalsIgnoreCase(store.getCode()))) {
+                    // AliExpress y Temu no indexan GTIN en búsqueda web y devuelven recomendaciones ajenas
+                    continue;
+                }
+                SearchQuery q = numericGtin
                         ? new SearchQuery("", term, "", "COP", 4)
                         : new SearchQuery(term, "", "", "COP", 4);
                 try {
                     List<RawOffer> found = (connector instanceof CatalogFallbackConnector fallback)
                             ? fallback.searchForStore(store.getCode(), q)
                             : connector.search(q);
-                    // Priorizar ofertas con imagen real válida cuando se extrae en vivo
+                    // Priorizar ofertas con imagen real válida y relevancia léxica mínima cuando se extrae en vivo
                     if (!(connector instanceof CatalogFallbackConnector)) {
                         found = found.stream()
                                 .filter(o -> o.imageUrls() != null && !o.imageUrls().isEmpty())
+                                .filter(o -> numericGtin || sharesQueryToken(o.title(), term))
                                 .limit(4)
                                 .toList();
                     }
@@ -418,6 +441,9 @@ public class ScrapeOrchestrator {
                 offerNormalizer.cleanupLegacyImageLessRows(store.getCode());
                 offerNormalizer.markStoreDataKind(store.getCode(), DataKind.REAL);
                 searchService.setStoreDataKindOverride(store.getCode(), DataKind.REAL);
+            } else if (connector instanceof CatalogFallbackConnector && !collected.isEmpty()) {
+                offerNormalizer.markStoreDataKind(store.getCode(), DataKind.DEMO);
+                searchService.setStoreDataKindOverride(store.getCode(), DataKind.DEMO);
             }
 
             // Deduplicar ofertas recolectadas por externalId dentro de la misma ejecución
@@ -513,6 +539,19 @@ public class ScrapeOrchestrator {
             }
         }
         return new ArrayList<>(memoryExecutions);
+    }
+
+    private boolean sharesQueryToken(String title, String queryText) {
+        if (title == null || queryText == null || queryText.isBlank()) {
+            return true;
+        }
+        String normTitle = title.toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9áéíóúñ\\s]", " ");
+        for (String rawToken : queryText.toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9áéíóúñ\\s]", " ").split("\\s+")) {
+            if (rawToken.length() >= 3 && normTitle.contains(rawToken)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private boolean isImmediateFallbackError(String message) {

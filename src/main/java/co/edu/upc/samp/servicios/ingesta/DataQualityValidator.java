@@ -18,8 +18,9 @@ import java.util.List;
 @Component
 public class DataQualityValidator {
 
-    private static final BigDecimal MAX_COP_PRICE = new BigDecimal("500000000");
-    private static final BigDecimal MAX_USD_PRICE = new BigDecimal("150000");
+    private static final BigDecimal MIN_COP_PRICE = new BigDecimal("1000");
+    private static final BigDecimal MAX_COP_PRICE = new BigDecimal("80000000");
+    private static final BigDecimal MAX_USD_PRICE = new BigDecimal("20000");
 
     /**
      * Incidencia individual detectada sobre un campo de una oferta.
@@ -131,7 +132,7 @@ public class DataQualityValidator {
 
     private boolean isOutlierPrice(BigDecimal price, String currency) {
         if ("COP".equalsIgnoreCase(currency)) {
-            return price.compareTo(MAX_COP_PRICE) > 0;
+            return price.compareTo(MIN_COP_PRICE) < 0 || price.compareTo(MAX_COP_PRICE) > 0;
         }
         return price.compareTo(MAX_USD_PRICE) > 0;
     }

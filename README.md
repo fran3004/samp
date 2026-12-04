@@ -14,9 +14,9 @@
 |---|---|
 | **Lenguaje y Build** | Java 25 LTS (`Temurin 25`), Maven Wrapper (`./mvnw`) |
 | **Framework** | Spring Boot `3.5.16` (Web, Security, Data JPA, Validation, Actuator, Cache, Thymeleaf) |
-| **Base de datos** | PostgreSQL 17 + `pgvector` (Supabase `us-east-1` en producción / Docker Compose local), Hibernate `ddl-auto: validate`, Flyway (`V1`–`V6`, 52 tablas) |
+| **Base de datos** | PostgreSQL 17 + `pgvector` (Supabase `us-east-1` en producción / Docker Compose local), Hibernate `ddl-auto: validate`, Flyway (`V1`–`V7`, 52 tablas) |
 | **Persistencia Consola** | Archivos JSON con **Gson** y `ArrayList` (`--spring.profiles.active=consola`) |
-| **Ingesta y Scraping** | Jsoup `1.18.3`, Resilience4j `2.3.0` (`RateLimiter`), respeto estricto de `robots.txt` (sin evasión de captchas ni bloqueos), respaldo transparente `DEMO` |
+| **Ingesta y Scraping** | Jsoup `1.18.3`, Resilience4j `2.3.0` (`RateLimiter`), respeto estricto de `robots.txt` (sin evasión de captchas ni bloqueos), normalización determinista de precios en `COP`/`USD` y respaldo transparente `DEMO` |
 | **IA** | `AiProvider` intercambiable: **Google Gemini API** (`gemini-3.1-flash-lite`) y **`MockAiProvider`** determinístico + 10 herramientas de solo lectura + guardrails |
 | **Caché y Divisas** | Caffeine Cache, tasas USD/COP en vivo (`open.er-api.com`) |
 | **Pruebas y Calidad** | JUnit 5, MockMvc, **ArchUnit `1.5.1`** (4 capas), **WireMock `3.10.0`**, **Testcontainers** (`pgvector/pgvector:pg17`) |
@@ -153,7 +153,7 @@ Las cuentas iniciales se siembran con contraseñas cifradas en **BCrypt** en Pos
 
 ---
 
-## Pruebas automatizadas (51 pruebas en 12 suites)
+## Pruebas automatizadas (54 pruebas en 12 suites)
 
 Ejecuta toda la suite de verificación con:
 ```powershell
@@ -167,13 +167,13 @@ Ejecuta toda la suite de verificación con:
 | `CompatibilityRulesTest` | Las 10 reglas polimórficas `CompatibilityRule` (armado válido e inválido). |
 | `BusinessServicesTest` | `ProductMatcher` (3 niveles), `BuyOrWaitAdvisor`, `AiGuardrails` (PII vs GTIN) y `AiOrchestrator`. |
 | `CatalogFallbackConnectorTest` | Conector de respaldo transparente `DEMO` por texto y GTIN. |
-| `ConnectorWireMockTest` | 7 pruebas HTTP reales con **WireMock**: `__NEXT_DATA__` (Falabella), DOM (Amazon), `_init_data_` (AliExpress), `robots.txt` (`Disallow` y desafío JS), HTTP `403`/`429` y detección ética de captchas. |
-| `IngestionPipelineTest` | `DataQualityValidator` (9 controles), `ScrapeOrchestrator` paralelo, `ExchangeRateService` y parsers reales de tiendas. |
+| `ConnectorWireMockTest` | 10 pruebas HTTP reales con **WireMock**: `__NEXT_DATA__` público vs CMR (Falabella), precio vigente vs tachado/cuotas (Mercado Libre), DOM (Amazon), `_init_data_` en COP + filtro de bienvenida + normalización `aliexpress.us`/`pdp_npi` (AliExpress), `robots.txt` (`Disallow` y desafío JS), HTTP `403`/`429` y detección ética de captchas. |
+| `IngestionPipelineTest` | `DataQualityValidator` (9 controles y rangos), `ScrapeOrchestrator` paralelo, `ExchangeRateService`, `parseFlexibleAmount` (formatos colombianos e internacionales) y parsers reales de tiendas. |
 | `UserAccountAndAdminServiceTest` | Favoritos, alertas, notificaciones, preferencias, aislamiento por usuario y operaciones `ADMIN`. |
 | `JsonRepositoryCrudTest` | CRUD completo, unicidad y persistencia Gson/`ArrayList` en archivos JSON. |
 | `ConsoleModeIntegrationTest` | Flujo de catálogo y autenticación en modo consola. |
 | `WebPresentationTest` | Pruebas **MockMvc** de rutas públicas, protección por roles (`ADMIN`/`REGISTERED`), CSRF y endpoints REST. |
-| `PostgresFlywayIntegrationTest` | **Testcontainers** (`pgvector/pgvector:pg17`): Flyway `V1`–`V5` desde cero, Hibernate `ddl-auto: validate`, CRUD real JPA y normalización append-only de ofertas e imágenes *(se omite limpiamente si Docker no está activo en local; se ejecuta completo en GitHub Actions CI)*. |
+| `PostgresFlywayIntegrationTest` | **Testcontainers** (`pgvector/pgvector:pg17`): Flyway `V1`–`V7` desde cero, Hibernate `ddl-auto: validate`, CRUD real JPA y normalización append-only de ofertas e imágenes *(se omite limpiamente si Docker no está activo en local; se ejecuta completo en GitHub Actions CI)*. |
 
 ---
 

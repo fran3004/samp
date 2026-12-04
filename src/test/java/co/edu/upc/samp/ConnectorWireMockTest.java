@@ -7,6 +7,7 @@ import co.edu.upc.samp.entidades.excepciones.ConnectorException;
 import co.edu.upc.samp.servicios.conectores.AliExpressScraperConnector;
 import co.edu.upc.samp.servicios.conectores.AmazonScraperConnector;
 import co.edu.upc.samp.servicios.conectores.FalabellaScraperConnector;
+import co.edu.upc.samp.servicios.conectores.MercadoLibreScraperConnector;
 import co.edu.upc.samp.servicios.conectores.RobotsPolicy;
 import co.edu.upc.samp.servicios.conectores.ScrapingStoreConnector;
 import com.github.tomakehurst.wiremock.WireMockServer;
@@ -20,12 +21,14 @@ import java.math.BigDecimal;
 import java.util.List;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
+import static com.github.tomakehurst.wiremock.client.WireMock.containing;
 import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
 import static com.github.tomakehurst.wiremock.client.WireMock.get;
 import static com.github.tomakehurst.wiremock.client.WireMock.getRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -34,9 +37,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  *
  * <p>Verifica el flujo completo sin depender de Internet: verificación de {@code robots.txt},
  * envío de {@code User-Agent} identificable, extracción estructurada con imágenes HD para
- * Falabella ({@code __NEXT_DATA__}), Amazon (DOM) y AliExpress ({@code _init_data_}), y
- * comportamiento ético ante {@code Disallow}, desafíos JS en {@code robots.txt}, HTTP 403/429
- * y captchas (sin evasión).
+ * Falabella ({@code __NEXT_DATA__}), Amazon (DOM), Mercado Libre y AliExpress ({@code _init_data_} y DOM),
+ * normalización de precios reales y comportamiento ético ante {@code Disallow}, desafíos JS en
+ * {@code robots.txt}, HTTP 403/429 y captchas (sin evasión).
  */
 class ConnectorWireMockTest {
 
@@ -57,7 +60,7 @@ class ConnectorWireMockTest {
     }
 
     @Test
-    void falabellaParsesNextDataJsonWithHdImagesAndRealKind() {
+    void falabellaParsesNextDataJsonPreferringPublicPriceOverCmrCardOnly() {
         stubPermissiveRobots();
         String falabellaHtml = """
                 <!DOCTYPE html>
@@ -75,8 +78,9 @@ class ConnectorWireMockTest {
                           "sellerName": "Falabella",
                           "rating": "4.8",
                           "prices": [
-                            {"price": ["459.900"], "crossed": true},
-                            {"price": ["389.900"], "crossed": false}
+                            {"type": "normalPrice", "price": ["459.900"], "crossed": true},
+                            {"type": "cmrPrice", "price": ["359.900"], "crossed": false},
+                            {"type": "internetPrice", "price": ["389.900"], "crossed": false}
                           ],
                           "mediaUrls": [
                             "https://media.falabella.com.co/falabellaCO/12345678_1/public",
@@ -138,6 +142,7 @@ class ConnectorWireMockTest {
                   <h5 class="s-line-clamp-1"><span>Logitech</span></h5>
                   <h2><span>Logitech G502 HERO High Performance Wired Gaming Mouse</span></h2>
                   <a class="a-link-normal" href="/dp/B07GBZ4Q68">Ver producto</a>
+                  <span class="a-price a-text-price"><span class="a-offscreen">$79.99</span></span>
                   <span class="a-price"><span class="a-offscreen">$39.99</span></span>
                 </div>
                 </body></html>
@@ -172,7 +177,51 @@ class ConnectorWireMockTest {
     }
 
     @Test
-    void aliExpressParsesInitDataJsonWithCopAndNormalizesProtocolRelativeImage() {
+    void mercadoLibreSkipsCrossedOutPreviousPriceAndExtractsCurrentSalePrice() {
+        stubPermissiveRobots();
+        String meliHtml = """
+                <!DOCTYPE html>
+                <html><body>
+                <div class="poly-card">
+                  <img src="https://http2.mlstatic.com/D_Q_NP_2X_12345-MCO.webp" />
+                  <a class="poly-component__title" href="https://www.mercadolibre.com.co/mouse-logitech-g502-hero/p/MCO15192341#polycard_client=search">Mouse Gamer Logitech G502 HERO</a>
+                  <s class="andes-money-amount andes-money-amount--previous">
+                    <span class="andes-money-amount__fraction">398.438</span>
+                  </s>
+                  <div class="poly-price__current">
+                    <span class="andes-money-amount">
+                      <span class="andes-money-amount__fraction">179.385</span>
+                    </span>
+                  </div>
+                  <span class="poly-price__installments">en 12x <span class="andes-money-amount__fraction">14.948</span></span>
+                  <span>Envío gratis</span>
+                </div>
+                </body></html>
+                """;
+        wireMock.stubFor(get(urlPathEqualTo("/logitech-g502"))
+                .willReturn(aResponse()
+                        .withStatus(200)
+                        .withHeader("Content-Type", "text/html; charset=UTF-8")
+                        .withBody(meliHtml)));
+
+        MercadoLibreScraperConnector connector = new MercadoLibreScraperConnector(new RobotsPolicy(), TEST_UA) {
+            @Override
+            protected String buildSearchUrl(SearchQuery query) {
+                return wireMock.baseUrl() + "/logitech-g502";
+            }
+        };
+
+        List<RawOffer> offers = connector.search(SearchQuery.byText("Logitech G502"));
+        assertEquals(1, offers.size());
+        RawOffer offer = offers.get(0);
+        assertEquals(new BigDecimal("179385"), offer.price());
+        assertEquals("COP", offer.currency());
+        assertEquals("MCO15192341", offer.externalId());
+        assertTrue(offer.shippingKnown());
+    }
+
+    @Test
+    void aliExpressParsesInitDataJsonWithCopSkipsWelcomeDealAndSendsColombianCookie() {
         stubPermissiveRobots();
         String aliHtml = """
                 <!DOCTYPE html>
@@ -185,6 +234,15 @@ class ConnectorWireMockTest {
                         "mods": {
                           "itemList": {
                             "content": [
+                              {
+                                "productId": "100500111222",
+                                "title": {"displayTitle": "Hub USB-C Señuelo Bienvenida"},
+                                "prices": {
+                                  "originalPrice": {"minPrice": 45000, "currencyCode": "COP"},
+                                  "salePrice": {"minPrice": 3893, "currencyCode": "COP", "formattedPrice": "COP3,893"}
+                                },
+                                "image": {"imgUrl": "//ae01.alicdn.com/kf/Swelcome.jpg"}
+                              },
                               {
                                 "productId": "100500777888",
                                 "title": {"displayTitle": "Ugreen Hub USB-C 7 en 1 HDMI 4K"},
@@ -232,6 +290,44 @@ class ConnectorWireMockTest {
         assertEquals("COP", offer.currency());
         assertEquals(DataKind.REAL, offer.dataKind());
         assertEquals(List.of("https://ae01.alicdn.com/kf/S1234567890.jpg_480x480q75.jpg"), offer.imageUrls());
+
+        wireMock.verify(getRequestedFor(urlPathEqualTo("/w/wholesale-hub.html"))
+                .withHeader("Cookie", containing("c_tp=COP")));
+    }
+
+    @Test
+    void aliExpressDomFallbackExtractsRealPriceInsteadOfConcatenated5050AndNormalizesUsUrl() {
+        stubPermissiveRobots();
+        String aliDomUsHtml = """
+                <!DOCTYPE html>
+                <html><body>
+                <a class="search-card-item" href="https://www.aliexpress.us/item/3256813219165002.html?pdp_npi=6%40dis%21USD%21116.01%2150.00%21%21%21768.30%21331.17%21&amp;utparam-url=scene%3Asearch%7Cx_object_id%3A1005013405479754">
+                  <img src="//ae01.alicdn.com/kf/Sg502hero.jpg" />
+                  <h3>Logitech G502 HERO Wired Gaming Mouse</h3>
+                  <div class="multi--price-sale--U-S0jtj"><span>$50</span><span>$50</span></div>
+                </a>
+                </body></html>
+                """;
+        wireMock.stubFor(get(urlPathEqualTo("/w/wholesale-g502.html"))
+                .willReturn(aResponse()
+                        .withStatus(200)
+                        .withHeader("Content-Type", "text/html; charset=UTF-8")
+                        .withBody(aliDomUsHtml)));
+
+        AliExpressScraperConnector connector = new AliExpressScraperConnector(new RobotsPolicy(), TEST_UA) {
+            @Override
+            protected String buildSearchUrl(SearchQuery query) {
+                return wireMock.baseUrl() + "/w/wholesale-g502.html";
+            }
+        };
+
+        List<RawOffer> offers = connector.search(SearchQuery.byText("Logitech G502"));
+        assertEquals(1, offers.size());
+        RawOffer offer = offers.get(0);
+        assertEquals(0, new BigDecimal("50.00").compareTo(offer.price()));
+        assertEquals("USD", offer.currency());
+        assertEquals("ALI-1005013405479754", offer.externalId());
+        assertEquals("https://es.aliexpress.com/item/1005013405479754.html", offer.productUrl());
     }
 
     @Test
@@ -286,7 +382,7 @@ class ConnectorWireMockTest {
 
         List<RawOffer> offers = connector.search(SearchQuery.byGtin("3017620422003"));
         assertEquals(1, offers.size());
-        assertEquals(null, offers.get(0).gtin());
+        assertNull(offers.get(0).gtin());
     }
 
     @Test

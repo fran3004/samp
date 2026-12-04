@@ -219,4 +219,26 @@ class IngestionPipelineTest {
         assertThat(aliOffers.getFirst().currency()).isEqualTo("COP");
         assertThat(aliOffers.getFirst().imageUrls()).containsExactly("https://ae-pic-a1.aliexpress-media.com/kf/S03f27e919ec04bc08d82d6152d4ccc969.jpg");
     }
+
+    @Test
+    void flexibleAmountParserShouldHandleColombianAndInternationalFormatsWithoutConcatenatingDigits() {
+        assertThat(co.edu.upc.samp.servicios.conectores.ScrapingStoreConnector.parseFlexibleAmount("US $50,50", "USD"))
+                .isEqualByComparingTo("50.50");
+        assertThat(co.edu.upc.samp.servicios.conectores.ScrapingStoreConnector.parseFlexibleAmount("$50 $50.00", "USD"))
+                .isEqualByComparingTo("50");
+        assertThat(co.edu.upc.samp.servicios.conectores.ScrapingStoreConnector.parseFlexibleAmount("$50 -56%", "USD"))
+                .isEqualByComparingTo("50");
+        assertThat(co.edu.upc.samp.servicios.conectores.ScrapingStoreConnector.parseFlexibleAmount("$ 179.385", "COP"))
+                .isEqualByComparingTo("179385");
+        assertThat(co.edu.upc.samp.servicios.conectores.ScrapingStoreConnector.parseFlexibleAmount("$ 398.438,74", "COP"))
+                .isEqualByComparingTo("398438.74");
+        assertThat(co.edu.upc.samp.servicios.conectores.ScrapingStoreConnector.parseFlexibleAmount("COP 122,785.00", "COP"))
+                .isEqualByComparingTo("122785.00");
+        assertThat(co.edu.upc.samp.servicios.conectores.ScrapingStoreConnector.parseFlexibleAmount("COP89,900", "COP"))
+                .isEqualByComparingTo("89900");
+        assertThat(co.edu.upc.samp.servicios.conectores.ScrapingStoreConnector.parseFlexibleAmount("129053.00", "COP"))
+                .isEqualByComparingTo("129053.00");
+        assertThat(co.edu.upc.samp.servicios.conectores.ScrapingStoreConnector.parseFlexibleAmount("$ 50 , 50", "USD"))
+                .isEqualByComparingTo("50.50");
+    }
 }

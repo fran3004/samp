@@ -114,7 +114,12 @@ public class AmazonScraperConnector extends ScrapingStoreConnector {
     }
 
     private PriceExtracted extractAmazonPrice(Element card) {
-        Element offscreen = card.selectFirst("span.a-price:not([data-a-strike='true']) span.a-offscreen");
+        Element offscreen = card.selectFirst(
+                "span.a-price:not([data-a-strike='true']):not(.a-text-price) span.a-offscreen"
+        );
+        if (offscreen == null) {
+            offscreen = card.selectFirst("span.a-price:not([data-a-strike='true']) span.a-offscreen");
+        }
         if (offscreen != null) {
             String raw = offscreen.text().trim();
             String currency = raw.toUpperCase().contains("COP") ? "COP" : "USD";
@@ -123,16 +128,29 @@ public class AmazonScraperConnector extends ScrapingStoreConnector {
                 return new PriceExtracted(amount, currency);
             }
         }
-        Element whole = card.selectFirst("span.a-price:not([data-a-strike='true']) span.a-price-whole");
-        if (whole != null) {
-            Element fraction = card.selectFirst("span.a-price:not([data-a-strike='true']) span.a-price-fraction");
-            Element symbol = card.selectFirst("span.a-price:not([data-a-strike='true']) span.a-price-symbol");
-            String currency = (symbol != null && symbol.text().toUpperCase().contains("COP")) ? "COP" : "USD";
-            String combined = whole.text().replaceAll("[^0-9]", "")
-                    + (fraction != null ? "." + fraction.text().replaceAll("[^0-9]", "") : "");
-            BigDecimal amount = parsePrice(combined, currency);
-            if (amount != null && amount.compareTo(BigDecimal.ZERO) > 0) {
-                return new PriceExtracted(amount, currency);
+        Element priceBox = card.selectFirst("span.a-price:not([data-a-strike='true']):not(.a-text-price)");
+        if (priceBox == null) {
+            priceBox = card.selectFirst("span.a-price:not([data-a-strike='true'])");
+        }
+        if (priceBox != null) {
+            Element whole = priceBox.selectFirst("span.a-price-whole");
+            if (whole != null) {
+                Element fraction = priceBox.selectFirst("span.a-price-fraction");
+                Element symbol = priceBox.selectFirst("span.a-price-symbol");
+                String currency = (symbol != null && symbol.text().toUpperCase().contains("COP")) ? "COP" : "USD";
+                String wholeDigits = whole.text().replaceAll("[^0-9]", "");
+                String fracDigits = fraction != null ? fraction.text().replaceAll("[^0-9]", "") : "";
+                if (!wholeDigits.isEmpty()) {
+                    String combined = fracDigits.isEmpty() ? wholeDigits : (wholeDigits + "." + fracDigits);
+                    try {
+                        BigDecimal amount = new BigDecimal(combined);
+                        if (amount.compareTo(BigDecimal.ZERO) > 0) {
+                            return new PriceExtracted(amount, currency);
+                        }
+                    } catch (NumberFormatException ignored) {
+                        // Continuar si el fragmento numérico no es válido
+                    }
+                }
             }
         }
         return null;

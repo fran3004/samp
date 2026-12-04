@@ -163,7 +163,10 @@ public class FalabellaScraperConnector extends ScrapingStoreConnector {
             if (titleEl == null || priceEl == null) {
                 continue;
             }
-            BigDecimal price = parsePrice(priceEl.text(), "COP");
+            String rawAttrPrice = priceEl.hasAttr("data-internet-price")
+                    ? priceEl.attr("data-internet-price")
+                    : (priceEl.hasAttr("data-event-price") ? priceEl.attr("data-event-price") : priceEl.text());
+            BigDecimal price = parsePrice(rawAttrPrice.isBlank() ? priceEl.text() : rawAttrPrice, "COP");
             if (price == null || price.compareTo(BigDecimal.ZERO) <= 0) {
                 continue;
             }
@@ -203,7 +206,8 @@ public class FalabellaScraperConnector extends ScrapingStoreConnector {
         if (!item.has("prices") || !item.get("prices").isJsonArray()) {
             return null;
         }
-        BigDecimal best = null;
+        BigDecimal bestPublic = null;
+        BigDecimal bestCardOnly = null;
         for (JsonElement pEl : item.getAsJsonArray("prices")) {
             if (!pEl.isJsonObject()) {
                 continue;
@@ -213,16 +217,24 @@ public class FalabellaScraperConnector extends ScrapingStoreConnector {
             if (crossed) {
                 continue;
             }
+            String type = getString(pObj, "type").toLowerCase();
+            boolean cmrExclusive = type.contains("cmr");
             if (pObj.has("price") && pObj.get("price").isJsonArray() && !pObj.getAsJsonArray("price").isEmpty()) {
                 BigDecimal parsed = parsePrice(pObj.getAsJsonArray("price").get(0).getAsString(), "COP");
                 if (parsed != null && parsed.compareTo(BigDecimal.ZERO) > 0) {
-                    if (best == null || parsed.compareTo(best) < 0) {
-                        best = parsed;
+                    if (cmrExclusive) {
+                        if (bestCardOnly == null || parsed.compareTo(bestCardOnly) < 0) {
+                            bestCardOnly = parsed;
+                        }
+                    } else {
+                        if (bestPublic == null || parsed.compareTo(bestPublic) < 0) {
+                            bestPublic = parsed;
+                        }
                     }
                 }
             }
         }
-        return best;
+        return bestPublic != null ? bestPublic : bestCardOnly;
     }
 
     private List<String> extractMediaUrls(JsonObject item) {
