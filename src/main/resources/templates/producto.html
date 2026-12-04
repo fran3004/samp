@@ -6,7 +6,7 @@
 <th:block th:replace="~{fragments/layout :: navbar('producto')}"></th:block>
 
 <main class="page" id="main-content"><div class="wrap" th:if="${group != null}">
- <nav class="crumb" aria-label="Ruta"><a th:href="@{/}">Inicio</a><svg class="ic" aria-hidden="true"><use href="#i-chevr"/></svg><a th:href="@{/resultados}">Resultados</a><svg class="ic" aria-hidden="true"><use href="#i-chevr"/></svg><span th:text="${group.canonicalTitle()}">Producto</span></nav>
+ <nav class="crumb" aria-label="Ruta"><a th:href="@{/}">Inicio</a><svg class="ic" aria-hidden="true"><use href="#i-chevr"/></svg><a th:href="@{/resultados}">Resultados</a><svg class="ic" aria-hidden="true"><use href="#i-chevr"/></svg><span class="crumb-cur" th:text="${group.canonicalTitle()}" th:title="${group.canonicalTitle()}">Producto</span></nav>
 
  <div class="banner ok" style="margin-top:16px" th:if="${accountSuccess != null}">
   <svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>

@@ -45,11 +45,13 @@ class WebPresentationTest {
 
         mockMvc.perform(get("/resultados").param("q", "Sony"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Sony WH-1000XM5")));
+                .andExpect(content().string(containsString("Sony WH-1000XM5")))
+                .andExpect(content().string(containsString("class=\"pr-lbl\"")));
 
         mockMvc.perform(get("/producto/0027242923232"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("/js/pages/producto.js")));
+                .andExpect(content().string(containsString("/js/pages/producto.js")))
+                .andExpect(content().string(containsString("class=\"crumb-cur\"")));
 
         mockMvc.perform(get("/asistente"))
                 .andExpect(status().isOk())
@@ -59,7 +61,12 @@ class WebPresentationTest {
         mockMvc.perform(get("/comparar")).andExpect(status().isNotFound());
 
         mockMvc.perform(get("/css/base/tokens.css")).andExpect(status().isOk());
-        mockMvc.perform(get("/css/samp-core.css")).andExpect(status().isOk());
+        mockMvc.perform(get("/css/samp-core.css"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("-webkit-line-clamp: 2")));
+        mockMvc.perform(get("/css/pages/resultados.css"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("-webkit-line-clamp: 1")));
         mockMvc.perform(get("/js/core/icons-sprite.js")).andExpect(status().isOk());
         mockMvc.perform(get("/estados"))
                 .andExpect(status().isOk())

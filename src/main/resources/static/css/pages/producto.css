@@ -1,6 +1,7 @@
 /* =====================================================================
    SAMP · Página de detalle de producto, ofertas e historial de 30 días
    ===================================================================== */
+.crumb-cur { max-width: 38ch; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: inline-block; vertical-align: bottom; }
 .pdp { display: grid; grid-template-columns: 1.05fr .95fr; gap: 64px; align-items: start; margin-top: 20px; }
 .gal { position: sticky; top: calc(var(--nav-h) + 20px); }
 .gal .main { aspect-ratio: 1; background: var(--photo); border-radius: var(--r-2xl); position: relative; overflow: hidden; display: grid; place-items: center; }

@@ -33,7 +33,7 @@ Una persona escribe el producto o marca que necesita. SAMP consulta varias tiend
 - Cada tienda está marcada como real o de demostración y la interfaz debe mostrarlo.
 - Moneda de referencia interna USD (con tasa y fecha almacenadas); **interfaz unificada exclusivamente en pesos colombianos (COP) y español (Colombia)** para evitar ambigüedad de monedas o idiomas.
 - Favoritos, alertas de precio, asistente IA con armador por presupuesto, preferencia de mostrar/ocultar datos de ejemplo (`show_demo`) y panel de administración para tiendas, conectores, usuarios y catálogo.
-- Las vistas son plantillas del servidor con hoja CSS consolidada (`samp-core.css`); los estados de carga, vacío, error (404/403/500 en español) y fallo parcial de tiendas deben existir.
+- Las vistas son plantillas del servidor con hoja CSS consolidada (`samp-core.css`); las tarjetas de previsualización (`/`, `/resultados`, `/cuenta`) muestran títulos acotados a 1–2 líneas con altura uniforme y sin redundancia de texto, reservando el nombre completo del producto para la ficha detallada (`/producto/{id}`); los estados de carga, vacío, error (404/403/500 en español) y fallo parcial de tiendas deben existir.
 
 ## Brand Commitments
 

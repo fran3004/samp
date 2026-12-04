@@ -49,9 +49,9 @@
       <div class="ph"><div class="tg"><span class="chip" th:classappend="${g.bestOffer().dataKind().name() == 'REAL'} ? ' real' : ' demo'" th:text="${g.bestOffer().dataKindLabel()}">Datos de ejemplo</span></div>
        <img th:if="${!#strings.isEmpty(g.imageUrl())}" th:src="${g.imageUrl()}" th:alt="${g.canonicalTitle()}" loading="lazy" decoding="async">
       </div>
-      <h2 style="font-size:18px;margin:16px 0 2px" th:text="${g.canonicalTitle()}">Producto</h2>
+      <h2 class="pcard-title" th:text="${g.canonicalTitle()}" th:title="${g.canonicalTitle()}">Producto</h2>
       <div class="pr"><b th:text="'$ ' + ${#numbers.formatDecimal(g.bestOffer().totalInTarget().amount, 0, 'POINT', 0, 'COMMA')} + ' COP'">$ 0 COP</b></div>
-      <div class="meta" th:text="${g.bestOffer().storeName() + ' · ' + g.buyAdvice().recommendation()}">Tienda</div>
+      <div class="meta"><span th:text="${g.bestOffer().storeName()}">Tienda</span><span th:text="${g.buyAdvice().recommendation()}">Estado</span></div>
      </a>
      <form th:action="@{/favoritos/toggle}" method="post" style="margin-top:10px">
       <input type="hidden" name="groupKey" th:value="${g.groupKey()}">

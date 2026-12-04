@@ -172,7 +172,7 @@ Ejecuta toda la suite de verificación con:
 | `UserAccountAndAdminServiceTest` | Favoritos, alertas, notificaciones, preferencias, aislamiento por usuario y operaciones `ADMIN`. |
 | `JsonRepositoryCrudTest` | CRUD completo, unicidad y persistencia Gson/`ArrayList` en archivos JSON. |
 | `ConsoleModeIntegrationTest` | Flujo de catálogo y autenticación en modo consola. |
-| `WebPresentationTest` | Pruebas **MockMvc** de rutas públicas, protección por roles (`ADMIN`/`REGISTERED`), CSRF y endpoints REST. |
+| `WebPresentationTest` | Pruebas **MockMvc** de rutas públicas, tarjetas limpias con truncado CSS (`-webkit-line-clamp`), protección por roles (`ADMIN`/`REGISTERED`), CSRF y endpoints REST. |
 | `PostgresFlywayIntegrationTest` | **Testcontainers** (`pgvector/pgvector:pg17`): Flyway `V1`–`V7` desde cero, Hibernate `ddl-auto: validate`, CRUD real JPA y normalización append-only de ofertas e imágenes *(se omite limpiamente si Docker no está activo en local; se ejecuta completo en GitHub Actions CI)*. |
 
 ---

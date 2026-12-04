@@ -5,19 +5,21 @@
 .panel.pad { padding: 28px; }
 .panel.surf { background: var(--surf); box-shadow: none; }
 
-.pcard { position: relative; display: flex; flex-direction: column; border-radius: var(--r-lg); transition: transform .5s var(--ease); }
-.pcard.winner { box-shadow: 0 0 0 2.5px var(--act), var(--sh-2); padding: 8px; margin: -8px; background: #fff; }
-.pcard-link { display: flex; flex-direction: column; color: inherit; text-decoration: none; min-width: 0; }
-.pcard .ph { aspect-ratio: 1; background: var(--photo); border-radius: var(--r-lg); display: grid; place-items: center; overflow: hidden; position: relative; transition: box-shadow .5s var(--ease); }
-.pcard .ph img { width: 68%; height: 68%; object-fit: contain; transition: transform .7s var(--ease); filter: drop-shadow(0 18px 18px rgba(11, 23, 38, .14)); }
-.pcard .tg { position: absolute; top: 14px; left: 14px; right: 62px; display: flex; gap: 6px; flex-wrap: wrap; z-index: 1; }
-.pcard .tg .chip { max-width: 100%; overflow: hidden; text-overflow: ellipsis; display: inline-block; line-height: 28px; }
-.pcard h3 { font-size: 18px; letter-spacing: -.01em; margin: 16px 0 2px; line-height: 1.25; }
-.pcard .br { color: var(--mut); font-size: 14px; }
-.pcard .pr { margin-top: 10px; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
-.pcard .pr b { font: 800 22px var(--f-disp); font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.pcard { position: relative; display: flex; flex-direction: column; height: 100%; border-radius: var(--r-lg); transition: transform .5s var(--ease); }
+.pcard.winner { box-shadow: 0 0 0 2.5px var(--act), var(--sh-2); padding: 10px; margin: -10px; background: #fff; }
+.pcard-link { display: flex; flex-direction: column; flex: 1; height: 100%; color: inherit; text-decoration: none; min-width: 0; }
+.pcard .ph { aspect-ratio: 1; background: var(--photo); border-radius: var(--r-lg); display: grid; place-items: center; overflow: hidden; position: relative; padding-top: 26px; transition: box-shadow .5s var(--ease); }
+.pcard .ph img { width: 66%; height: 66%; object-fit: contain; transition: transform .7s var(--ease); filter: drop-shadow(0 18px 18px rgba(11, 23, 38, .14)); }
+.pcard .tg { position: absolute; top: 10px; left: 10px; right: 52px; display: flex; gap: 4px; flex-wrap: wrap; z-index: 1; }
+.pcard .tg .chip { height: 22px; line-height: 22px; font-size: 11px; padding: 0 8px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; display: inline-block; }
+.pcard h3, .pcard .pcard-title { font-size: 16px; letter-spacing: -.01em; margin: 14px 0 4px; line-height: 1.32; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.64em; word-break: break-word; }
+.pcard .br { color: var(--mut); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pcard .pr { margin-top: 10px; display: flex; flex-direction: column; gap: 2px; }
+.pcard .pr b { font: 800 22px var(--f-disp); font-variant-numeric: tabular-nums; letter-spacing: -.02em; line-height: 1.15; }
+.pcard .pr .pr-lbl { font-size: 12px; color: var(--mut); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pcard .pr s { color: var(--mut); font-size: 14px; }
-.pcard .meta { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-size: 13px; color: var(--mut); font-weight: 600; }
+.pcard .meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; padding-top: 10px; border-top: 1px solid var(--line); font-size: 12px; color: var(--mut); font-weight: 600; }
+.pcard .meta > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @media (hover: hover) and (pointer: fine) {
   .pcard:hover { transform: translateY(-6px); }
   .pcard:hover .ph { box-shadow: var(--sh-3); }
@@ -97,11 +99,11 @@
 .chart .ctip b { display: block; font: 800 16px var(--f-disp); }
 
 @media (max-width: 900px) {
-  .pcard h3 { font-size: 16px; }
+  .pcard h3, .pcard .pcard-title { font-size: 15px; }
   .pcard .pr b { font-size: 19px; }
-  .pcard .ph { border-radius: 20px; }
-  .pcard .tg { top: 10px; left: 10px; right: 56px; }
-  .pcard .tg .chip { height: 24px; line-height: 24px; font-size: 11px; padding: 0 8px; }
+  .pcard .ph { border-radius: 20px; padding-top: 22px; }
+  .pcard .tg { top: 10px; left: 10px; right: 52px; }
+  .pcard .tg .chip { height: 22px; line-height: 22px; font-size: 11px; padding: 0 8px; }
   .fav { width: 38px; height: 38px; top: 8px; right: 8px; }
   .banner { flex-wrap: wrap; }
   .banner > div { flex: 1 1 220px; min-width: 0; }

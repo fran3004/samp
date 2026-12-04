@@ -35,7 +35,7 @@
     <svg class="gauge" viewBox="0 0 46 46" aria-hidden="true"><circle cx="23" cy="23" r="19" fill="none" stroke="#E1F5EC" stroke-width="6"/><circle cx="23" cy="23" r="19" fill="none" stroke="#17A673" stroke-width="6" stroke-linecap="round" stroke-dasharray="119.4" stroke-dashoffset="26" transform="rotate(-90 23 23)" style="animation:gauge 1.4s var(--ease) 1.4s both"/></svg>
     <div>
      <b th:text="${featuredGroups[0].buyAdvice().recommendation()}">Conviene comprar</b>
-     <small th:text="${featuredGroups[0].canonicalTitle()}">Producto</small>
+     <small th:text="${featuredGroups[0].canonicalTitle()}" th:title="${featuredGroups[0].canonicalTitle()}">Producto</small>
     </div>
    </div>
    <div class="mini rv" style="--i:7">
@@ -55,7 +55,7 @@
            th:text="${g.bestOffer().completeTotal()} ? 'Total completo' : 'Costos pendientes'">Total completo</span>
      <img th:if="${!#strings.isEmpty(g.imageUrl())}" th:src="${g.imageUrl()}" th:alt="${g.canonicalTitle()}" loading="eager" decoding="async">
     </div>
-    <b th:text="${g.canonicalTitle()}">Producto</b>
+    <b th:text="${g.canonicalTitle()}" th:title="${g.canonicalTitle()}">Producto</b>
     <span class="v num" th:text="'$ ' + ${#numbers.formatDecimal(g.bestOffer().totalInTarget().amount, 0, 'POINT', 0, 'COMMA')} + ' COP'">$ 0</span>
     <small>
      <span class="chip demo" th:if="${g.bestOffer().dataKind().name() == 'DEMO'}" style="height:22px;font-size:11px">Datos de ejemplo</span>

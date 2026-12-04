@@ -105,9 +105,8 @@
      <div class="group" th:each="g : ${groups}">
       <div class="ghead">
        <span class="chip" th:classappend="${g.exactMatch()} ? ' real' : ' line'" th:text="${g.matchBadge()}">Mismo producto</span>
-       <h2 th:text="${g.canonicalTitle()}">Producto</h2>
-       <span class="line"></span>
-       <span class="mono mut" style="font-size:13px" th:if="${g.gtin() != null}" th:text="'Código ' + ${g.gtin()}">Código</span>
+       <h2 th:text="${g.canonicalTitle()}" th:title="${g.canonicalTitle()}">Producto</h2>
+       <span class="mono mut ghead-gtin" style="font-size:12px" th:if="${g.gtin() != null}" th:text="'Código ' + ${g.gtin()}">Código</span>
        <a class="link" th:href="@{'/producto/' + ${g.groupKey()}}" style="font-size:14px">Ver ficha e historial <svg class="ic sm" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       </div>
       <div class="grid">
@@ -125,14 +124,14 @@
           </div>
           <img th:if="${!#strings.isEmpty(o.imageUrl())}" th:src="${o.imageUrl()}" th:alt="${o.title()}" loading="lazy" decoding="async">
          </div>
-         <h3 th:text="${o.title()}">Título</h3>
-         <div class="br" th:text="${o.storeName() + ' · Envío: ' + o.formattedShipping()}">Tienda</div>
+         <h3 th:text="${o.title()}" th:title="${o.title()}">Título</h3>
+         <div class="br" th:text="${o.storeName() + ' · Envío: ' + o.formattedShipping()}" th:title="${o.storeName() + ' · Envío: ' + o.formattedShipping()}">Tienda</div>
          <div class="pr">
           <b th:text="'$ ' + ${#numbers.formatDecimal(o.totalInTarget().amount, 0, 'POINT', 0, 'COMMA')} + ' COP'">$ 0 COP</b>
-          <span class="mut" style="font-size:12px" th:text="${o.comparisonLabel()}">Total estimado</span>
+          <span class="pr-lbl" th:text="${o.completeTotal()} ? 'Total estimado' : 'Menor precio · costos pendientes'">Total estimado</span>
          </div>
          <div class="meta">
-          <span th:text="'Publicado: ' + ${o.formattedOriginalPrice()}">Publicado</span>
+          <span th:text="${o.originalPrice().currency == 'COP'} ? 'Moneda: COP' : 'Orig: ' + ${o.formattedOriginalPrice()}">Moneda</span>
           <span class="mut" th:text="${#temporals.format(o.fetchedAt(), 'dd/MM HH:mm')}">Fecha</span>
          </div>
         </a>
@@ -150,7 +149,7 @@
          <span class="chip" th:classappend="${g.bestOffer().completeTotal()} ? ' blue' : ' warn'" th:text="${g.bestOffer().comparisonLabel()}">Total</span>
          <span class="chip" th:classappend="${g.bestOffer().dataKind().name() == 'REAL'} ? ' real' : ' demo'" th:text="${g.bestOffer().dataKindLabel()}">Datos de ejemplo</span>
         </div>
-        <h3 th:text="${g.canonicalTitle()}">Producto</h3>
+        <h3 th:text="${g.canonicalTitle()}" th:title="${g.canonicalTitle()}">Producto</h3>
         <div class="mut" style="font-size:14px" th:text="${(g.offers().size() == 1 ? '1 oferta' : g.offers().size() + ' ofertas') + ' · ' + g.bestOffer().storeName() + ' · ' + g.buyAdvice().recommendation()}">Detalles</div>
        </div>
        <div class="pr">
