@@ -3,7 +3,7 @@
 Esta guía describe paso a paso cómo desplegar **SAMP — Sistema Automatizado de Mejores Precios** en producción sobre infraestructura gratuita y reproducible:
 
 - **Aplicación web (monolito Spring Boot 3.5.16 + Java 25 LTS + Thymeleaf):** [Render](https://render.com) mediante Docker (`Dockerfile` + `render.yaml`).
-- **Base de datos relacional (`PostgreSQL 17 + pgvector`):** [Supabase](https://supabase.com) en región `us-east-1` (`fwdjrtmmiqsurxgeruee`), usada como PostgreSQL estándar por JDBC + Flyway (`V1`–`V7`).
+- **Base de datos relacional (`PostgreSQL 17 + pgvector`):** [Supabase](https://supabase.com) en región `us-east-1` (`fwdjrtmmiqsurxgeruee`), usada como PostgreSQL estándar por JDBC + Flyway (`V1`–`V8`).
 - **Ingesta programada cada 6 horas (`--spring.profiles.active=scraper`):** GitHub Actions (`.github/workflows/scraper.yml`).
 
 ---
@@ -38,7 +38,7 @@ flowchart LR
      postgres.fwdjrtmmiqsurxgeruee
      ```
    - `SAMP_DB_PASSWORD`: la contraseña de base de datos de tu proyecto en Supabase.
-4. Verifica en **SQL Editor** que las migraciones Flyway (`V1`–`V7`) ya estén aplicadas (o deja que Flyway las aplique al primer arranque; `baseline-on-migrate: true` con `baseline-version: 5` protege las tablas ya existentes):
+4. Verifica en **SQL Editor** que las migraciones Flyway (`V1`–`V8`) ya estén aplicadas (o deja que Flyway las aplique al primer arranque; `baseline-on-migrate: true` con `baseline-version: 5` protege las tablas ya existentes):
    ```sql
    SELECT version, description, success FROM flyway_schema_history ORDER BY installed_rank;
    SELECT code, name, data_kind, active FROM stores ORDER BY code;
@@ -107,7 +107,7 @@ Una vez Render marque `samp-web` como **Live** en `https://<tu-app>.onrender.com
 | Síntoma | Causa habitual | Solución |
 |---|---|---|
 | `Network is unreachable` o timeout al conectar a Supabase desde Render / GitHub Actions | Se usó el host directo (`db.*.supabase.co`) que es solo IPv6 | Cambiar `SAMP_DB_URL` y `SAMP_DB_USERNAME` al **Session Pooler IPv4** (`aws-1-us-east-1.pooler.supabase.com:5432` y `postgres.<ref>`). |
-| Error `Schema-validation: missing table` al arrancar | `ddl-auto: validate` detectó tablas faltantes en una BD nueva | Si la BD está totalmente vacía, las migraciones `V1`–`V7` se ejecutan automáticamente con Flyway; verifica que el usuario de BD tenga permisos `CREATE` en `public`. |
+| Error `Schema-validation: missing table` al arrancar | `ddl-auto: validate` detectó tablas faltantes en una BD nueva | Si la BD está totalmente vacía, las migraciones `V1`–`V8` se ejecutan automáticamente con Flyway; verifica que el usuario de BD tenga permisos `CREATE` en `public`. |
 | La primera carga tarda ~30–50 segundos | Plan **Free** de Render hiberna el contenedor tras 15 minutos sin tráfico | Comportamiento normal del plan gratuito; tras el despertar inicial, las peticiones siguientes responden rápido gracias a Caffeine y `SAMP_THYMELEAF_CACHE=true`. |
 | Error de cuota o clave inválida en Gemini | `GEMINI_API_KEY` expirada o sin cuota | SAMP hace fallback automático a `MockAiProvider`, y el administrador puede cambiar el proveedor en vivo desde `/admin` sin reiniciar el contenedor. |
-| Tiendas como Temu o Mercado Libre aparecen como `DEMO` | Bloqueo por `robots.txt` o desafío anti-bot JS en origen | Comportamiento ético intencional: SAMP nunca evade captchas ni bloqueos; muestra ofertas reales de Falabella, Amazon y AliExpress y respaldo `DEMO` transparente en las restringidas. |
+| Tiendas como Mercado Libre, Amazon o Temu aparecen como `DEMO` | Bloqueo por `robots.txt` o desafío anti-bot JS en origen | Comportamiento ético intencional: SAMP nunca evade captchas ni bloqueos; muestra ofertas reales de Falabella y AliExpress y respaldo `DEMO` transparente (15 productos canónicos reales con atributos técnicos e historial de 30 días en `V8`) en las tiendas restringidas. |

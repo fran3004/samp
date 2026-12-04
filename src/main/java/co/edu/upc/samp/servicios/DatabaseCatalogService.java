@@ -2,6 +2,7 @@ package co.edu.upc.samp.servicios;
 
 import co.edu.upc.samp.datos.jpa.OfferJpaRepository;
 import co.edu.upc.samp.datos.jpa.PriceHistoryJpaRepository;
+import co.edu.upc.samp.datos.jpa.ProductAttributeJpaRepository;
 import co.edu.upc.samp.datos.jpa.ProductJpaRepository;
 import co.edu.upc.samp.datos.jpa.StoreJpaRepository;
 import co.edu.upc.samp.datos.jpa.StoreProductImageJpaRepository;
@@ -9,6 +10,7 @@ import co.edu.upc.samp.entidades.Money;
 import co.edu.upc.samp.entidades.Offer;
 import co.edu.upc.samp.entidades.PriceHistory;
 import co.edu.upc.samp.entidades.Product;
+import co.edu.upc.samp.entidades.ProductAttribute;
 import co.edu.upc.samp.entidades.ProductImage;
 import co.edu.upc.samp.entidades.RawOffer;
 import co.edu.upc.samp.entidades.SearchQuery;
@@ -43,6 +45,7 @@ public class DatabaseCatalogService {
     private final ProductJpaRepository productJpaRepository;
     private final StoreJpaRepository storeJpaRepository;
     private final StoreProductImageJpaRepository storeProductImageJpaRepository;
+    private final ProductAttributeJpaRepository productAttributeJpaRepository;
 
     /**
      * Resumen del estado de persistencia en base de datos para el panel administrativo.
@@ -76,13 +79,15 @@ public class DatabaseCatalogService {
             @Autowired(required = false) PriceHistoryJpaRepository priceHistoryJpaRepository,
             @Autowired(required = false) ProductJpaRepository productJpaRepository,
             @Autowired(required = false) StoreJpaRepository storeJpaRepository,
-            @Autowired(required = false) StoreProductImageJpaRepository storeProductImageJpaRepository
+            @Autowired(required = false) StoreProductImageJpaRepository storeProductImageJpaRepository,
+            @Autowired(required = false) ProductAttributeJpaRepository productAttributeJpaRepository
     ) {
         this.offerJpaRepository = offerJpaRepository;
         this.priceHistoryJpaRepository = priceHistoryJpaRepository;
         this.productJpaRepository = productJpaRepository;
         this.storeJpaRepository = storeJpaRepository;
         this.storeProductImageJpaRepository = storeProductImageJpaRepository;
+        this.productAttributeJpaRepository = productAttributeJpaRepository;
     }
 
     /**
@@ -111,11 +116,16 @@ public class DatabaseCatalogService {
                 .toList();
 
         Map<Long, List<String>> imagesBySpId = loadImagesBatch(matched);
+        Map<Long, Map<String, String>> attrsByProductId = loadProductAttributesBatch(matched);
         Map<String, List<RawOffer>> grouped = new java.util.LinkedHashMap<>();
         for (Offer offer : matched) {
             String code = offer.getStoreProduct().getStore().getCode().trim().toUpperCase(Locale.ROOT);
+            Long prodId = offer.getStoreProduct().getProduct() != null ? offer.getStoreProduct().getProduct().getId() : null;
             grouped.computeIfAbsent(code, k -> new java.util.ArrayList<>())
-                    .add(toRawOffer(offer, imagesBySpId.get(offer.getStoreProduct().getId())));
+                    .add(toRawOffer(
+                            offer,
+                            imagesBySpId.get(offer.getStoreProduct().getId()),
+                            prodId == null ? Map.of() : attrsByProductId.getOrDefault(prodId, Map.of())));
         }
         return grouped;
     }
@@ -243,7 +253,31 @@ public class DatabaseCatalogService {
         return bySp;
     }
 
-    private RawOffer toRawOffer(Offer offer, List<String> prefetchedImages) {
+    private Map<Long, Map<String, String>> loadProductAttributesBatch(List<Offer> offers) {
+        if (productAttributeJpaRepository == null || offers.isEmpty()) {
+            return Map.of();
+        }
+        List<Long> productIds = offers.stream()
+                .map(o -> o.getStoreProduct().getProduct())
+                .filter(java.util.Objects::nonNull)
+                .map(Product::getId)
+                .filter(java.util.Objects::nonNull)
+                .distinct()
+                .toList();
+        if (productIds.isEmpty()) {
+            return Map.of();
+        }
+        Map<Long, Map<String, String>> byProd = new java.util.HashMap<>();
+        for (ProductAttribute attr : productAttributeJpaRepository.findByProductIdInWithProduct(productIds)) {
+            if (attr.getProduct() != null && attr.getName() != null && attr.getValue() != null) {
+                byProd.computeIfAbsent(attr.getProduct().getId(), k -> new java.util.LinkedHashMap<>())
+                        .put(attr.getName().trim(), attr.getValue().trim());
+            }
+        }
+        return byProd;
+    }
+
+    private RawOffer toRawOffer(Offer offer, List<String> prefetchedImages, Map<String, String> productAttrs) {
         StoreProduct sp = offer.getStoreProduct();
         Store store = sp.getStore();
         Product product = sp.getProduct();
@@ -270,6 +304,9 @@ public class DatabaseCatalogService {
         Map<String, String> attrs = new java.util.LinkedHashMap<>();
         attrs.put("categoria", categoryName);
         attrs.put("fuente", effectiveKind == co.edu.upc.samp.entidades.DataKind.REAL ? "Catálogo en vivo" : "Catálogo de ejemplo");
+        if (productAttrs != null && !productAttrs.isEmpty()) {
+            attrs.putAll(productAttrs);
+        }
 
         return new RawOffer(
                 store.getCode(),

@@ -5,6 +5,7 @@ import co.edu.upc.samp.datos.jpa.NotificationJpaRepository;
 import co.edu.upc.samp.datos.jpa.OfferJpaRepository;
 import co.edu.upc.samp.datos.jpa.PriceAlertJpaRepository;
 import co.edu.upc.samp.datos.jpa.PriceHistoryJpaRepository;
+import co.edu.upc.samp.datos.jpa.ProductAttributeJpaRepository;
 import co.edu.upc.samp.datos.jpa.ProductJpaRepository;
 import co.edu.upc.samp.datos.jpa.StoreJpaRepository;
 import co.edu.upc.samp.datos.jpa.StoreProductImageJpaRepository;
@@ -108,24 +109,32 @@ class PostgresFlywayIntegrationTest {
     private StoreProductImageJpaRepository storeProductImageJpaRepository;
 
     @Autowired
+    private ProductAttributeJpaRepository productAttributeJpaRepository;
+
+    @Autowired
     private UserAccountService userAccountService;
 
     @Autowired
     private OfferNormalizer offerNormalizer;
 
     @Test
-    void flywayV1ToV7AndSeedDataLoadCleanlyAndMatchJpaSchema() {
+    void flywayV1ToV8AndSeedDataLoadCleanlyAndMatchJpaSchema() {
         Integer appliedMigrations = jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM flyway_schema_history WHERE success = TRUE", Integer.class);
         assertNotNull(appliedMigrations);
-        assertEquals(7, appliedMigrations);
+        assertEquals(8, appliedMigrations);
 
         assertEquals(5, storeJpaRepository.count());
-        assertTrue(productJpaRepository.count() >= 5);
+        assertTrue(productJpaRepository.count() >= 15);
         assertTrue(userJpaRepository.findByEmailIgnoreCase("admin@samp.co").isPresent());
         assertTrue(userJpaRepository.findByEmailIgnoreCase("comprador@samp.co").isPresent());
-        assertTrue(offerJpaRepository.findByCurrentTrueOrderByFinalPriceRefAsc().size() >= 11);
-        assertTrue(priceHistoryJpaRepository.count() >= 330);
+        assertTrue(offerJpaRepository.findByCurrentTrueOrderByFinalPriceRefAsc().size() >= 34);
+        assertTrue(priceHistoryJpaRepository.count() >= 1020);
+
+        var ryzen = productJpaRepository.findByIdentifierValue("0730143314572").orElseThrow();
+        var socketAttr = productAttributeJpaRepository.findByProductIdAndNameIgnoreCase(ryzen.getId(), "socket");
+        assertTrue(socketAttr.isPresent());
+        assertEquals("AM5", socketAttr.get().getValue());
     }
 
     @Test

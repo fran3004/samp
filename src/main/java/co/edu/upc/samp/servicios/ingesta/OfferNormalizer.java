@@ -47,7 +47,10 @@ public class OfferNormalizer {
      */
     public static final Set<String> SYNTHETIC_DEMO_EXTERNAL_IDS = Set.of(
             "MCO-XM5-01", "FAL-XM5-01", "MCO-G502-01", "ALI-G502-01",
-            "FAL-AIR-01", "MCO-AIR-01", "TEMU-HUB-01", "ALI-HUB-01", "MCO-NUT-01"
+            "FAL-AIR-01", "MCO-AIR-01", "TEMU-HUB-01", "ALI-HUB-01", "MCO-NUT-01",
+            "MCO-R57600-01", "MCO-B650M-01", "MCO-DDR5-01", "MCO-RTX4060-01",
+            "MCO-NV3-01", "TEMU-NV3-01", "MCO-CX650-01", "MCO-H5FLOW-01",
+            "MCO-AK400-01", "TEMU-AK400-01", "MCO-LG24-01", "MCO-K2V2-01", "TEMU-K2V2-01"
     );
 
     private final PriceCalculator priceCalculator;

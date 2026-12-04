@@ -214,4 +214,27 @@ class BusinessServicesTest {
         assertThatThrownBy(() -> authService.register("correo-invalido", "123", "A"))
                 .isInstanceOf(ValidationException.class);
     }
+
+    @Test
+    void aiOrchestratorShouldBuildCompatibleAm5PcAndAnswerNewHardwareQueries() {
+        AiOrchestrator.ChatReply pcBuild = aiOrchestrator.ask(
+                "Arma un PC gamer compatible AM5 con presupuesto de 4500000", "BUILD", 4_500_000L, "PC");
+        assertThat(pcBuild.validationPassed()).isTrue();
+        assertThat(pcBuild.toolsInvoked()).contains("buscar_componentes", "calcular_total", "validar_compatibilidad");
+        assertThat(pcBuild.recommendedGroupKeys()).hasSizeGreaterThanOrEqualTo(7);
+        assertThat(pcBuild.answer()).containsIgnoringCase("Ryzen");
+        assertThat(pcBuild.answer()).containsIgnoringCase("RTX 4060");
+        assertThat(pcBuild.answer()).doesNotContain("ERROR");
+
+        AiOrchestrator.ChatReply ryzenChat = aiOrchestrator.ask(
+                "¿Dónde está más barato el AMD Ryzen 5 7600?", "CHAT", null, null);
+        assertThat(ryzenChat.validationPassed()).isTrue();
+        assertThat(ryzenChat.toolsInvoked()).contains("buscar_productos", "comparar_ofertas");
+        assertThat(ryzenChat.answer()).containsIgnoringCase("Ryzen 5 7600");
+
+        AiOrchestrator.ChatReply monitorGtin = aiOrchestrator.ask(
+                "Compara precios del código 0195174046845", "CHAT", null, null);
+        assertThat(monitorGtin.validationPassed()).isTrue();
+        assertThat(monitorGtin.answer()).containsIgnoringCase("UltraGear");
+    }
 }

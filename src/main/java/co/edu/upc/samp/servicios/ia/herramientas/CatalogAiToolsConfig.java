@@ -227,49 +227,79 @@ public class CatalogAiToolsConfig {
                         .filter(o -> o.totalInTarget().getAmount().longValue() <= budget)
                         .toList();
 
-                boolean techIntent = combined.contains("pc") || combined.contains("escritorio") || combined.contains("setup")
+                boolean pcIntent = combined.contains("pc") || combined.contains("computador") || combined.contains("torre")
+                        || combined.contains("hardware") || combined.contains("ryzen") || combined.contains("rtx")
+                        || combined.contains("motherboard") || combined.contains("placa");
+                boolean techIntent = combined.contains("escritorio") || combined.contains("setup")
                         || combined.contains("estudio") || combined.contains("audio") || combined.contains("gaming")
-                        || combined.contains("perifer") || combined.contains("perifér") || combined.contains("tecnolog");
+                        || combined.contains("perifer") || combined.contains("perifér") || combined.contains("tecnolog")
+                        || combined.contains("monitor") || combined.contains("teclado");
                 boolean homeIntent = combined.contains("hogar") || combined.contains("cocina") || combined.contains("freidora")
                         || combined.contains("electrodom");
                 boolean foodIntent = combined.contains("mercado") || combined.contains("alimento") || combined.contains("nutella");
 
-                List<SearchService.ComparedOffer> prioritized = candidates.stream()
-                        .filter(o -> {
-                            String cat = o.attributes().getOrDefault("categoria", "").toLowerCase();
-                            String title = o.title().toLowerCase();
-                            if (techIntent) {
-                                return cat.contains("audio") || cat.contains("perifér") || cat.contains("perifer")
-                                        || cat.contains("accesorio") || title.contains("mouse") || title.contains("audífono")
-                                        || title.contains("audifono") || title.contains("hub") || title.contains("usb")
-                                        || title.contains("sony") || title.contains("logitech");
-                            }
-                            if (homeIntent) {
-                                return cat.contains("hogar") || title.contains("freidora") || title.contains("horno");
-                            }
-                            if (foodIntent) {
-                                return cat.contains("alimento") || title.contains("nutella");
-                            }
-                            if (!"general".equals(requestedCategory) && !requestedCategory.isBlank()) {
-                                return cat.contains(requestedCategory) || title.contains(requestedCategory);
-                            }
-                            return q.isBlank() || title.contains(q) || cat.contains(q);
-                        })
-                        .toList();
-
-                boolean specificCategoryRequested = techIntent || homeIntent || foodIntent
-                        || (!"general".equals(requestedCategory) && !requestedCategory.isBlank());
-                List<SearchService.ComparedOffer> pool = prioritized.isEmpty()
-                        ? (specificCategoryRequested ? List.of() : candidates)
-                        : prioritized;
-
                 List<SearchService.ComparedOffer> selected = new java.util.ArrayList<>();
-                long running = 0L;
-                for (var item : pool) {
-                    long cost = item.totalInTarget().getAmount().longValue();
-                    if (running + cost <= budget && selected.size() < 4) {
-                        selected.add(item);
-                        running += cost;
+                if (pcIntent) {
+                    List<String> pcOrder = List.of("CPU", "MOTHERBOARD", "RAM", "GPU", "STORAGE", "PSU", "CASE", "COOLER");
+                    long running = 0L;
+                    for (String role : pcOrder) {
+                        var matchOpt = candidates.stream()
+                                .filter(o -> role.equalsIgnoreCase(o.attributes().getOrDefault("componente", "")))
+                                .findFirst();
+                        if (matchOpt.isPresent()) {
+                            var item = matchOpt.get();
+                            long cost = item.totalInTarget().getAmount().longValue();
+                            if (running + cost <= budget) {
+                                selected.add(item);
+                                running += cost;
+                            }
+                        }
+                    }
+                }
+
+                if (selected.isEmpty()) {
+                    List<SearchService.ComparedOffer> prioritized = candidates.stream()
+                            .filter(o -> {
+                                String cat = o.attributes().getOrDefault("categoria", "").toLowerCase();
+                                String title = o.title().toLowerCase();
+                                if (pcIntent) {
+                                    return cat.contains("componente") || cat.contains("almacenamiento")
+                                            || o.attributes().containsKey("componente");
+                                }
+                                if (techIntent) {
+                                    return cat.contains("audio") || cat.contains("perifér") || cat.contains("perifer")
+                                            || cat.contains("accesorio") || cat.contains("monitor") || cat.contains("almacenamiento")
+                                            || title.contains("mouse") || title.contains("audífono")
+                                            || title.contains("audifono") || title.contains("hub") || title.contains("usb")
+                                            || title.contains("sony") || title.contains("logitech")
+                                            || title.contains("monitor") || title.contains("teclado") || title.contains("ssd");
+                                }
+                                if (homeIntent) {
+                                    return cat.contains("hogar") || title.contains("freidora") || title.contains("horno");
+                                }
+                                if (foodIntent) {
+                                    return cat.contains("alimento") || title.contains("nutella");
+                                }
+                                if (!"general".equals(requestedCategory) && !requestedCategory.isBlank()) {
+                                    return cat.contains(requestedCategory) || title.contains(requestedCategory);
+                                }
+                                return q.isBlank() || title.contains(q) || cat.contains(q);
+                            })
+                            .toList();
+
+                    boolean specificCategoryRequested = pcIntent || techIntent || homeIntent || foodIntent
+                            || (!"general".equals(requestedCategory) && !requestedCategory.isBlank());
+                    List<SearchService.ComparedOffer> pool = prioritized.isEmpty()
+                            ? (specificCategoryRequested ? List.of() : candidates)
+                            : prioritized;
+
+                    long running = 0L;
+                    for (var item : pool) {
+                        long cost = item.totalInTarget().getAmount().longValue();
+                        if (running + cost <= budget && selected.size() < 4) {
+                            selected.add(item);
+                            running += cost;
+                        }
                     }
                 }
                 if (selected.isEmpty()) {

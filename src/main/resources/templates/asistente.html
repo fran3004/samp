@@ -15,6 +15,7 @@
   <div class="mhead" style="padding-left:6px;margin-top:8px">Atajos rápidos</div>
   <a class="conv" th:href="@{/asistente(modo='CHAT')}" th:attr="aria-current=${mode == 'CHAT'} ? 'page' : 'false'"><b>Consultar catálogo</b><small>Precios en COP y momento de compra</small></a>
   <a class="conv" th:href="@{/asistente(modo='BUILD',categoria='GENERAL',presupuesto=2000000)}" th:attr="aria-current=${mode == 'BUILD'} ? 'page' : 'false'"><b>Armar lista con presupuesto</b><small>Cualquier categoría en pesos</small></a>
+  <a class="conv" th:href="@{/asistente(modo='BUILD',categoria='PC',presupuesto=4500000)}"><b>Armar PC Gamer AM5</b><small>Presupuesto $ 4.500.000 COP · 10 reglas</small></a>
   <a class="conv" th:href="@{/asistente(modo='BUILD',categoria='HOGAR',presupuesto=1000000)}"><b>Kit de hogar y cocina</b><small>Presupuesto $ 1.000.000 COP</small></a>
   <a class="conv" th:href="@{/asistente(modo='BUILD',categoria='AUDIO',presupuesto=1600000)}"><b>Equipo de audio y periféricos</b><small>Presupuesto $ 1.600.000 COP</small></a>
   <div style="margin-top:auto" class="banner info"><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg><span style="font-size:13px">Solo consulta precios del catálogo SAMP. No procesa pagos ni inventa precios.</span></div>
@@ -51,7 +52,8 @@
    <div class="sugs">
     <button type="button" data-prompt="¿Dónde puedo comprar el Logitech G502 HERO en Colombia?">Buscar Logitech G502</button>
     <button type="button" data-prompt="¿Conviene comprar o esperar por los Sony WH-1000XM5?">Comprar o esperar Sony</button>
-    <button type="button" data-prompt="Arma un kit de escritorio y audio con presupuesto de 2000000" data-build="true">Armar kit de escritorio</button>
+    <button type="button" data-prompt="Arma un PC gamer compatible AM5 con presupuesto de 4500000" data-build="true" data-cat="PC" data-budget="4500000">Armar PC Gamer AM5</button>
+    <button type="button" data-prompt="Arma un kit de escritorio y audio con presupuesto de 2000000" data-build="true" data-cat="GENERAL" data-budget="2000000">Armar kit de escritorio</button>
     <button type="button" data-prompt="¿Qué tiendas están activas en Colombia y cómo envían?">Ver las 5 tiendas</button>
    </div>
    <form class="box" id="ai-form">

@@ -30,7 +30,7 @@ Una persona escribe el producto o marca que necesita. SAMP consulta varias tiend
 
 - Búsqueda pública unificada por texto o marca, sin iniciar sesión.
 - Presentación transparente de ofertas con precio publicado, envío, impuestos conocidos, total estimado y enlace externo seguro a la tienda. No hay checkout ni pagos dentro de SAMP.
-- Cada tienda está marcada como real o de demostración y la interfaz debe mostrarlo.
+- Cada tienda está marcada como real (`FALABELLA_CO`, `ALIEXPRESS_CO`) o de demostración (`MERCADOLIBRE_CO`, `AMAZON_CO`, `TEMU_CO`, respaldadas por 15 productos canónicos basados en referencias reales con GTIN, atributos técnicos en `product_attributes` e historial de 30 días para ejercitar todas las funciones del asistente IA) y la interfaz debe mostrarlo siempre.
 - Moneda de referencia interna USD (con tasa y fecha almacenadas); **interfaz unificada exclusivamente en pesos colombianos (COP) y español (Colombia)** para evitar ambigüedad de monedas o idiomas.
 - Favoritos, alertas de precio, asistente IA con armador por presupuesto, preferencia de mostrar/ocultar datos de ejemplo (`show_demo`) y panel de administración para tiendas, conectores, usuarios y catálogo.
 - Las vistas son plantillas del servidor con hoja CSS consolidada (`samp-core.css`); las tarjetas de previsualización (`/`, `/resultados`, `/cuenta`) muestran títulos acotados a 1–2 líneas con altura uniforme y sin redundancia de texto, reservando el nombre completo del producto para la ficha detallada (`/producto/{id}`); los estados de carga, vacío, error (404/403/500 en español) y fallo parcial de tiendas deben existir.

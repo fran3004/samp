@@ -210,6 +210,8 @@
   document.querySelectorAll('[data-prompt]').forEach(btn => {
     btn.addEventListener('click', () => {
       if (btn.dataset.build && modeSel) modeSel.value = 'BUILD';
+      if (btn.dataset.cat && catInp) catInp.value = btn.dataset.cat;
+      if (btn.dataset.budget && budInp) budInp.value = btn.dataset.budget;
       sendPrompt(btn.dataset.prompt);
     });
   });

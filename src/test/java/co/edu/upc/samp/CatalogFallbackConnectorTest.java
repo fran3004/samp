@@ -54,4 +54,26 @@ class CatalogFallbackConnectorTest {
         List<StoreConnectorConfig> ranked = policy.rank(List.of(backup, primary));
         assertThat(ranked).containsExactly(backup);
     }
+
+    @Test
+    void shouldExposeFifteenCanonicalRealWorldProductsWithCompleteHardwareSpecs() {
+        List<RawOffer> all = fallbackConnector.search(new SearchQuery("", "", "", "COP", 100));
+
+        long distinctCanonicalProducts = all.stream()
+                .map(RawOffer::gtin)
+                .filter(g -> g != null && !g.isBlank())
+                .distinct()
+                .count();
+        assertThat(distinctCanonicalProducts).isEqualTo(15);
+
+        assertThat(all.stream().map(RawOffer::storeCode).distinct().toList())
+                .contains("MERCADOLIBRE_CO", "AMAZON_CO", "TEMU_CO");
+
+        assertThat(all.stream()
+                .map(o -> o.attributes().get("componente"))
+                .filter(c -> c != null && !c.isBlank())
+                .distinct()
+                .toList())
+                .containsExactlyInAnyOrder("CPU", "MOTHERBOARD", "RAM", "GPU", "STORAGE", "PSU", "CASE", "COOLER");
+    }
 }

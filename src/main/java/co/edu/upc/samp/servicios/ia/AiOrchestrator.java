@@ -48,6 +48,9 @@ public class AiOrchestrator {
             "consola", "playstation", "xbox", "nintendo", "ninja", "freidora", "licuadora", "cafetera",
             "nevera", "lavadora", "televisor", "tv", "hub", "usb", "cargador", "cable", "ssd", "ram",
             "grafica", "gpu", "procesador", "cpu", "silla", "escritorio", "microfono", "nutella",
+            "ryzen", "amd", "msi", "b650", "corsair", "vengeance", "ddr5", "asus", "rtx", "4060",
+            "kingston", "nv3", "nvme", "cx650", "fuente", "nzxt", "gabinete", "chasis", "deepcool",
+            "ak400", "disipador", "cooler", "ultragear", "keychron", "placa", "motherboard", "board", "torre",
             "tenis", "zapatos", "ropa", "mochila", "bolso", "perfume", "colchon", "hogar", "cocina", "gaming"
     );
 
@@ -349,8 +352,12 @@ public class AiOrchestrator {
             return gtinMatcher.group(1);
         }
         String lower = message.toLowerCase(Locale.ROOT);
-        for (String known : List.of("sony", "wh-1000xm5", "audífonos", "audifonos", "logitech", "g502", "mouse",
-                "ninja", "freidora", "hub", "usb", "nutella")) {
+        for (String known : List.of(
+                "ryzen", "7600", "b650m", "b650", "vengeance", "ddr5", "rtx 4060", "4060",
+                "kingston", "nv3", "cx650", "h5 flow", "nzxt", "ak400", "deepcool",
+                "ultragear", "keychron", "k2", "wh-1000xm5", "sony", "g502", "logitech",
+                "ninja", "freidora", "hub", "usb", "nutella", "monitor", "teclado",
+                "procesador", "fuente", "gabinete", "disipador", "audífonos", "audifonos", "mouse", "ssd", "ram")) {
             if (lower.contains(known)) {
                 return known;
             }
