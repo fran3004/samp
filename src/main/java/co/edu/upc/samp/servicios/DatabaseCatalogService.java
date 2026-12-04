@@ -22,6 +22,7 @@ import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.text.Normalizer;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.Comparator;
@@ -213,8 +214,8 @@ public class DatabaseCatalogService {
         if (query.text() == null || query.text().isBlank()) {
             return true;
         }
-        String term = query.text().trim().toLowerCase(Locale.ROOT);
-        String searchable = String.join(" ",
+        String term = normalizeText(query.text());
+        String searchable = normalizeText(String.join(" ",
                 safe(sp.getTitle()),
                 safe(sp.getStore().getName()),
                 safe(product == null ? null : product.getName()),
@@ -222,13 +223,31 @@ public class DatabaseCatalogService {
                 safe(product == null || product.getBrand() == null ? null : product.getBrand().getName()),
                 safe(product == null || product.getCategory() == null ? null : product.getCategory().getName()),
                 safe(gtin)
-        ).toLowerCase(Locale.ROOT);
+        ));
         for (String token : term.split("\\s+")) {
-            if (!token.isBlank() && !searchable.contains(token)) {
+            if (!token.isBlank() && !matchesTokenFlexible(searchable, token)) {
                 return false;
             }
         }
         return true;
+    }
+
+    private boolean matchesTokenFlexible(String searchable, String token) {
+        if (searchable.contains(token)) {
+            return true;
+        }
+        if (token.length() > 4 && token.endsWith("es") && searchable.contains(token.substring(0, token.length() - 2))) {
+            return true;
+        }
+        return token.length() > 3 && token.endsWith("s") && searchable.contains(token.substring(0, token.length() - 1));
+    }
+
+    private String normalizeText(String input) {
+        if (input == null) {
+            return "";
+        }
+        String decomposed = Normalizer.normalize(input.trim().toLowerCase(Locale.ROOT), Normalizer.Form.NFD);
+        return decomposed.replaceAll("\\p{M}", "");
     }
 
     private Map<Long, List<String>> loadImagesBatch(List<Offer> offers) {

@@ -153,7 +153,7 @@ Las cuentas iniciales se siembran con contraseñas cifradas en **BCrypt** en Pos
 
 ---
 
-## Pruebas automatizadas (56 pruebas en 12 suites)
+## Pruebas automatizadas (57 pruebas en 12 suites)
 
 Ejecuta toda la suite de verificación con:
 ```powershell
@@ -165,7 +165,7 @@ Ejecuta toda la suite de verificación con:
 | `ArchitectureLayersTest` | Reglas ArchUnit `1.5.1` de aislamiento estricto entre las 4 capas. |
 | `DomainAndPriceCalculatorTest` | Inmutabilidad/encapsulamiento de `Money`, `Offer`, transparencia de costos y `PriceCalculator`. |
 | `CompatibilityRulesTest` | Las 10 reglas polimórficas `CompatibilityRule` (armado válido e inválido). |
-| `BusinessServicesTest` | `ProductMatcher` (3 niveles), `BuyOrWaitAdvisor`, `AiGuardrails` (PII vs GTIN) y `AiOrchestrator` (incluyendo armado de PC AM5 compatible con las 10 reglas y consultas de hardware/GTIN). |
+| `BusinessServicesTest` | `ProductMatcher` (3 niveles), `BuyOrWaitAdvisor`, `AiGuardrails` (PII vs GTIN) y `AiOrchestrator` (consultas vagas/coloquiales, sinónimos, productos no disponibles con guía de catálogo, seguimiento multi-turno, armado PC AM5 con 10 reglas y `OutputValidator`). |
 | `CatalogFallbackConnectorTest` | Conector de respaldo transparente `DEMO`: 15 productos canónicos reales (GTIN, atributos técnicos y 8 roles PC) para `MERCADOLIBRE_CO`, `AMAZON_CO` y `TEMU_CO`. |
 | `ConnectorWireMockTest` | 10 pruebas HTTP reales con **WireMock**: `__NEXT_DATA__` público vs CMR (Falabella), precio vigente vs tachado/cuotas (Mercado Libre), DOM (Amazon), `_init_data_` en COP + filtro de bienvenida + normalización `aliexpress.us`/`pdp_npi` (AliExpress), `robots.txt` (`Disallow` y desafío JS), HTTP `403`/`429` y detección ética de captchas. |
 | `IngestionPipelineTest` | `DataQualityValidator` (9 controles y rangos), `ScrapeOrchestrator` paralelo, `ExchangeRateService`, `parseFlexibleAmount` (formatos colombianos e internacionales) y parsers reales de tiendas. |

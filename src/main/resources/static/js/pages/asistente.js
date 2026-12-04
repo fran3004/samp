@@ -147,7 +147,7 @@
       mode: modeSel ? modeSel.value : 'CHAT',
       category: catInp?.value || 'GENERAL',
       budgetCop: budInp?.value ? Number(budInp.value) : null,
-      history: history.slice(-6)
+      history: history.slice(-10)
     };
 
     try {

@@ -36,6 +36,20 @@ public class OutputValidator {
      * @return resultado de validación
      */
     public ValidationResult validate(String answer, List<AiTool.ToolResult> evidence) {
+        return validate(answer, evidence, null);
+    }
+
+    /**
+     * Valida la respuesta permitiendo además montos explícitamente aportados por el usuario
+     * (por ejemplo, su propio presupuesto en COP o mensajes previos de la conversación),
+     * manteniendo estricto el bloqueo contra precios inventados.
+     *
+     * @param answer              texto generado por el proveedor
+     * @param evidence            evidencia de herramientas utilizada
+     * @param userAllowedContext  texto adicional del usuario/presupuesto cuyos montos son lícitos de repetir
+     * @return resultado de validación
+     */
+    public ValidationResult validate(String answer, List<AiTool.ToolResult> evidence, String userAllowedContext) {
         List<String> issues = new ArrayList<>();
         if (answer == null || answer.isBlank()) {
             issues.add("La respuesta del modelo llegó vacía.");
@@ -48,12 +62,20 @@ public class OutputValidator {
         }
 
         if (evidence != null && !evidence.isEmpty()) {
-            Set<String> evidenceAmounts = extractNormalizedAmounts(
-                    evidence.stream().map(AiTool.ToolResult::summary).reduce("", (a, b) -> a + " " + b));
-            Set<String> answerAmounts = extractNormalizedAmounts(answer);
+            StringBuilder allowedSource = new StringBuilder();
+            for (AiTool.ToolResult r : evidence) {
+                if (r != null && r.summary() != null) {
+                    allowedSource.append(r.summary()).append(' ');
+                }
+            }
+            if (userAllowedContext != null && !userAllowedContext.isBlank()) {
+                allowedSource.append(userAllowedContext);
+            }
+            Set<Long> evidenceAmounts = extractNormalizedAmounts(allowedSource.toString());
+            Set<Long> answerAmounts = extractNormalizedAmounts(answer);
             if (!evidenceAmounts.isEmpty()) {
-                for (String cited : answerAmounts) {
-                    if (!evidenceAmounts.contains(cited)) {
+                for (Long cited : answerAmounts) {
+                    if (!matchesWithTolerance(cited, evidenceAmounts)) {
                         issues.add("Se detectó un monto ($" + cited + ") no respaldado por las herramientas del catálogo.");
                         break;
                     }
@@ -63,16 +85,28 @@ public class OutputValidator {
         return new ValidationResult(issues.isEmpty(), issues);
     }
 
-    private Set<String> extractNormalizedAmounts(String text) {
-        Set<String> result = new HashSet<>();
+    private boolean matchesWithTolerance(long cited, Set<Long> allowed) {
+        if (allowed.contains(cited)) {
+            return true;
+        }
+        // Tolerancia de ±1 COP por redondeo de visualización (nunca permite precios inventados)
+        return allowed.contains(cited - 1) || allowed.contains(cited + 1);
+    }
+
+    private Set<Long> extractNormalizedAmounts(String text) {
+        Set<Long> result = new HashSet<>();
         if (text == null || text.isBlank()) {
             return result;
         }
         Matcher matcher = MONEY_PATTERN.matcher(text);
         while (matcher.find()) {
             String digits = matcher.group(1).replaceAll("[^0-9]", "");
-            if (digits.length() >= 4) {
-                result.add(digits);
+            if (digits.length() >= 4 && digits.length() <= 12) {
+                try {
+                    result.add(Long.parseLong(digits));
+                } catch (NumberFormatException ignored) {
+                    // ignorar valores fuera de rango
+                }
             }
         }
         return result;

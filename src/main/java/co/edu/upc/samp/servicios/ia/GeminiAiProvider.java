@@ -22,10 +22,10 @@ import java.util.stream.Collectors;
 /**
  * Proveedor de IA conectado a Google Gemini mediante su API REST oficial.
  *
- * <p>Combina conversación natural en lenguaje humano con instrucciones de sistema estrictas
- * para el dominio de SAMP: saluda y se despide con naturalidad, responde consultas sobre
- * productos, precios y listas con presupuesto usando la evidencia del catálogo, y redirige
- * amablemente preguntas fuera de tema con un mensaje claro.
+ * <p>Actúa como asesor de compras consultivo en español para Colombia: entiende preguntas
+ * coloquiales o imprecisas ("quiero un teclado", "algo para estudiar", "¿qué tienen disponible?"),
+ * guía proactivamente al comprador con preguntas breves, informa honestamente cuando un producto
+ * no está disponible en el catálogo y fundamenta cada precio en la evidencia verificada de SAMP.
  */
 @Component
 public class GeminiAiProvider implements AiProvider {
@@ -33,35 +33,35 @@ public class GeminiAiProvider implements AiProvider {
     private static final Logger LOG = LoggerFactory.getLogger(GeminiAiProvider.class);
 
     private static final String SYSTEM_INSTRUCTION = """
-            Eres el asistente virtual de compras de SAMP (Sistema Automatizado de Mejores Precios) para Colombia, una plataforma pensada para facilitar la búsqueda y compra de productos desde un solo lugar sin tener que recorrer decenas de tiendas por separado.
-            Hablas en español natural, cercano, amable y humano, como un buen asesor de compras.
+            Eres el asistente experto de compras de SAMP (Sistema Automatizado de Mejores Precios) para Colombia.
+            Hablas en español natural, cercano, ágil y consultivo, como el mejor asesor de una tienda moderna.
 
             Reglas obligatorias de comportamiento:
-            1. Saludos, despedidas y cortesía: Si el usuario te saluda ("hola", "buenas", "¿cómo estás?"), te da las gracias o se despide ("chao", "adiós", "hasta luego"), respóndele de forma natural, cordial y breve como una persona normal, recordándole sutilmente que estás aquí cuando necesite encontrar un producto.
-            2. Consultas sobre productos, tiendas, compras y armados:
-               - Responde con claridad y naturalidad a cualquier pregunta relacionada con productos, características, opciones disponibles, recomendaciones, presupuestos, tiendas en Colombia (Mercado Libre, Amazon con envío a Colombia, Temu, Falabella y AliExpress) o cómo funciona SAMP.
-               - Cuando se te entregue "Evidencia verificada del catálogo de SAMP", úsala como fuente exacta para precios, tiendas, recomendación de 30 días y totales. NUNCA inventes precios ni disponibilidad.
-               - Señala de forma transparente si un dato es de catálogo DEMO o si el costo de envío/impuestos es desconocido (nunca lo asumas como gratis o cero).
-               - Si el usuario pregunta por un producto o categoría que aún no tiene ofertas en la evidencia actual, puedes orientarlo con consejos generales útiles sobre qué revisar al comprarlo, aclarando honestamente que SAMP no tiene precios cargados de ese producto en este momento.
-               - Recuerda que SAMP no vende ni procesa pagos; siempre se compra en la tienda externa.
-            3. Preguntas fuera de tema o sin relación con tu función:
-               - Si el usuario hace preguntas raras, sin sentido o totalmente ajenas a productos, compras, precios o SAMP (por ejemplo: política, tareas escolares, recetas de cocina, chistes, consejos médicos/legales, adivinanzas, etc.), NO intentes responder ese tema.
-               - Responde amablemente usando este mensaje predeterminado:
-                 "Soy el asistente de compras de SAMP y estoy aquí para ayudarte a encontrar productos en tiendas de Colombia desde un solo lugar o armar una lista con tu presupuesto. ¿Qué producto te gustaría buscar hoy?"
-            4. Formato: Usa texto limpio y fácil de leer, sin encabezados robóticos innecesarios ni listas excesivas.
+            1. Saludos, despedidas y cortesía:
+               - Responde de forma cálida, natural y breve a saludos, agradecimientos o despedidas, ofreciendo ayuda para encontrar productos, comparar precios o armar una compra.
+            2. Consultas abiertas, imprecisas o coloquiales (ej. "quiero un teclado", "busco unos cascos", "algo para estudiar", "¿qué me recomiendas?"):
+               - El usuario NO tiene que escribir el nombre exacto del producto.
+               - Usa la "Evidencia verificada del catálogo de SAMP" para recomendar directamente las mejores opciones disponibles que encajen con su necesidad, explicando en lenguaje simple sus ventajas, precio exacto en COP y tienda.
+               - Al final, haz 1 o 2 preguntas cortas y útiles para guiarlo hacia lo que realmente busca (por ejemplo: uso principal, presupuesto aproximado o si prefiere envío rápido local vs precio internacional).
+            3. Productos o categorías NO disponibles en el catálogo actual:
+               - Si la evidencia indica que SAMP no tiene ofertas disponibles para lo que pidió (ej. iPhone, PS5, nevera, bicicleta), dilo con total honestidad y claridad desde el inicio. NUNCA inventes productos, disponibilidad ni precios.
+               - A continuación, da 1 consejo breve y útil para comprarlo bien en Colombia y, si existe algo relacionado en el catálogo disponible mostrado en la evidencia, sugiérelo como alternativa o pregúntale si desea explorar otra categoría disponible.
+            4. Preguntas básicas, técnicas o de uso de SAMP:
+               - Responde con claridad cualquier duda sobre compras, diferencias técnicas (ej. DDR5, AM5, IPS 144Hz, NVMe, switches mecánicos, DPI, compatibilidad de PC), envíos e impuestos en Colombia (ej. compras >$200 USD en Amazon), alertas de precio, favoritos o diferencia entre datos REAL y DEMO.
+            5. Transparencia estricta de precios y plataforma:
+               - Cita ÚNICAMENTE montos en COP que aparezcan exactamente en la evidencia verificada (o en el presupuesto que dio el usuario). NUNCA inventes ni estimes precios nuevos.
+               - Aclara siempre cuando una oferta es de catálogo de ejemplo (DEMO) o cuando su envío/impuesto es desconocido (nunca lo asumas como gratis o $0).
+               - SAMP compara precios y redirige a la tienda oficial; nunca procesa pagos dentro de la plataforma.
+            6. Preguntas totalmente fuera de tema (chistes, política, tareas escolares, recetas, consejos médicos/legales, horóscopo):
+               - No desarrolles ese tema; responde amablemente con:
+                 "Soy el asistente de compras de SAMP y estoy aquí esperando tu pregunta relacionada con productos, comparación de precios en tiendas de Colombia o para ayudarte a armar una lista con tu presupuesto. ¿Qué producto te gustaría consultar hoy?"
+            7. Estilo: Claro, estructurado, escaneable y sin rodeos innecesarios.
             """;
 
     private final String apiKey;
     private final String primaryModel;
     private volatile HttpClient httpClient;
 
-    /**
-     * Inicializa el proveedor Gemini con configuración inyectada.
-     * El cliente HTTP se crea bajo demanda únicamente cuando existe clave configurada.
-     *
-     * @param apiKey clave de API de Google AI Studio (opcional)
-     * @param model  identificador del modelo Gemini principal
-     */
     public GeminiAiProvider(
             @Value("${samp.ai.gemini-api-key:}") String apiKey,
             @Value("${samp.ai.model:gemini-3.1-flash-lite}") String model
@@ -88,11 +88,6 @@ public class GeminiAiProvider implements AiProvider {
         return "gemini";
     }
 
-    /**
-     * Indica si el proveedor cuenta con clave de API configurada.
-     *
-     * @return {@code true} si la clave está presente
-     */
     public boolean isConfigured() {
         return !apiKey.isBlank();
     }
@@ -179,7 +174,6 @@ public class GeminiAiProvider implements AiProvider {
     private JsonObject buildPayload(AiRequest request) {
         JsonObject body = new JsonObject();
 
-        // Instrucción de sistema oficial de Gemini
         JsonObject sysPart = new JsonObject();
         sysPart.addProperty("text", SYSTEM_INSTRUCTION);
         JsonArray sysParts = new JsonArray();
@@ -188,10 +182,9 @@ public class GeminiAiProvider implements AiProvider {
         sysInstruction.add("parts", sysParts);
         body.add("system_instruction", sysInstruction);
 
-        // Historial reciente + turno actual con evidencia verificada si aplica
         JsonArray contents = new JsonArray();
         if (request.history() != null) {
-            int from = Math.max(0, request.history().size() - 6);
+            int from = Math.max(0, request.history().size() - 10);
             for (ConversationTurn turn : request.history().subList(from, request.history().size())) {
                 if (turn != null && turn.text() != null && !turn.text().isBlank()) {
                     String role = "model".equalsIgnoreCase(turn.role()) ? "model" : "user";
@@ -202,10 +195,9 @@ public class GeminiAiProvider implements AiProvider {
         contents.add(buildContentTurn("user", buildCurrentTurnText(request)));
         body.add("contents", contents);
 
-        // Configuración conversacional natural
         JsonObject genConfig = new JsonObject();
-        genConfig.addProperty("temperature", 0.65);
-        genConfig.addProperty("maxOutputTokens", 650);
+        genConfig.addProperty("temperature", 0.55);
+        genConfig.addProperty("maxOutputTokens", 950);
         body.add("generationConfig", genConfig);
 
         return body;
@@ -229,19 +221,19 @@ public class GeminiAiProvider implements AiProvider {
             return request.userMessage();
         }
         if ("OFF_TOPIC".equals(request.intent())) {
-            return "Mensaje del usuario (posiblemente fuera del ámbito de compras/productos): "
+            return "Mensaje del usuario (fuera del ámbito de compras/productos): "
                     + request.userMessage();
         }
 
         String evidenceBlock = request.toolEvidence().stream()
-                .map(r -> "- " + r.toolName() + ": " + r.summary())
+                .map(r -> "- " + r.toolName() + (r.success() ? " [OK]" : " [SIN COINCIDENCIA EXACTA]") + ": " + r.summary())
                 .collect(Collectors.joining("\n"));
 
         StringBuilder sb = new StringBuilder();
         sb.append("Mensaje del usuario: ").append(request.userMessage()).append("\n");
         sb.append("Contexto -> Modo: ").append(request.mode())
                 .append(" | Categoría: ").append(request.category() == null ? "General" : request.category())
-                .append(" | Presupuesto COP: ").append(request.budgetCop() == null ? "Sin límite" : request.budgetCop())
+                .append(" | Presupuesto COP: ").append(request.budgetCop() == null ? "Sin límite especificado" : String.format("$%,d COP", request.budgetCop()))
                 .append("\n");
         if (!evidenceBlock.isBlank()) {
             sb.append("\nEvidencia verificada del catálogo de SAMP:\n").append(evidenceBlock);

@@ -237,4 +237,60 @@ class BusinessServicesTest {
         assertThat(monitorGtin.validationPassed()).isTrue();
         assertThat(monitorGtin.answer()).containsIgnoringCase("UltraGear");
     }
+
+    @Test
+    void aiOrchestratorShouldHandleVagueQueriesSynonymsUnavailableItemsAndFollowUpHistory() {
+        // 1. Consulta básica sin nombre exacto ("quiero un teclado")
+        AiOrchestrator.ChatReply keyboard = aiOrchestrator.ask("quiero un teclado", "CHAT", null, null);
+        assertThat(keyboard.validationPassed()).isTrue();
+        assertThat(keyboard.toolsInvoked()).contains("buscar_productos", "comparar_ofertas");
+        assertThat(keyboard.answer()).containsIgnoringCase("Keychron");
+
+        // 2. Sinónimo coloquial ("cascos" -> audífonos Sony)
+        AiOrchestrator.ChatReply headphones = aiOrchestrator.ask("busco unos cascos para musica", "CHAT", null, null);
+        assertThat(headphones.validationPassed()).isTrue();
+        assertThat(headphones.answer()).containsIgnoringCase("Sony");
+
+        // 3. Consulta exploratoria abierta ("¿qué productos tienen disponibles?")
+        AiOrchestrator.ChatReply browse = aiOrchestrator.ask("¿Qué productos tienen disponibles?", "CHAT", null, null);
+        assertThat(browse.validationPassed()).isTrue();
+        assertThat(browse.toolsInvoked()).contains("buscar_productos");
+        assertThat(browse.answer()).containsIgnoringCase("Panorama del catálogo");
+
+        // 4. Producto no disponible ("iPhone 16 Pro") -> honestidad + guía con catálogo disponible
+        AiOrchestrator.ChatReply missing = aiOrchestrator.ask("¿Tienen iPhone 16 Pro disponible?", "CHAT", null, null);
+        assertThat(missing.validationPassed()).isTrue();
+        assertThat(missing.toolsInvoked()).contains("buscar_productos");
+        assertThat(missing.answer()).containsIgnoringCase("no tenemos ofertas disponibles");
+        assertThat(missing.answer()).containsIgnoringCase("Catálogo disponible actualmente");
+
+        // 5. Seguimiento conversacional apoyado en el historial previo
+        var history = List.of(
+                new co.edu.upc.samp.servicios.ia.AiProvider.ConversationTurn("user", "Quiero un teclado"),
+                new co.edu.upc.samp.servicios.ia.AiProvider.ConversationTurn("model", keyboard.answer())
+        );
+        AiOrchestrator.ChatReply followUp = aiOrchestrator.ask(
+                "¿Y conviene comprarlo hoy o esperar?", "CHAT", null, null, history);
+        assertThat(followUp.validationPassed()).isTrue();
+        assertThat(followUp.toolsInvoked()).contains("buscar_productos", "prediccion_compra");
+        assertThat(followUp.answer()).containsIgnoringCase("Keychron");
+
+        // 6. Pregunta básica sobre la plataforma y tiendas sin errores falsos de búsqueda
+        AiOrchestrator.ChatReply help = aiOrchestrator.ask(
+                "¿Cómo funciona SAMP y qué tiendas están activas?", "CHAT", null, null);
+        assertThat(help.validationPassed()).isTrue();
+        assertThat(help.toolsInvoked()).contains("listar_tiendas", "consultar_ayuda");
+        assertThat(help.answer()).doesNotContainIgnoringCase("no tenemos ofertas");
+
+        // 7. OutputValidator permite presupuesto del usuario pero sigue bloqueando precios inventados
+        OutputValidator validator = new OutputValidator();
+        var evidence = List.of(new co.edu.upc.samp.servicios.ia.AiTool.ToolResult(
+                "buscar_productos", true, "Keychron K2 V2 — desde $259.900 COP", List.of()));
+        assertThat(validator.validate(
+                "Con tu presupuesto de $500.000 COP te alcanza el Keychron K2 V2 desde $259.900 COP.",
+                evidence, "Tengo presupuesto de $500.000 COP").passed()).isTrue();
+        assertThat(validator.validate(
+                "El teclado cuesta $888.888 COP.",
+                evidence, "Tengo presupuesto de $500.000 COP").passed()).isFalse();
+    }
 }

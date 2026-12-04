@@ -7,6 +7,7 @@ import co.edu.upc.samp.entidades.SearchQuery;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
+import java.text.Normalizer;
 import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
@@ -289,27 +290,48 @@ public class CatalogFallbackConnector extends AbstractStoreConnector {
                     .filter(o -> query.gtin().equalsIgnoreCase(o.gtin()))
                     .toList();
         }
-        String q = query.text().toLowerCase(Locale.ROOT).trim();
+        String q = normalizeAscii(query.text());
         if (q.isBlank()) {
             return demoCatalog;
         }
         String[] tokens = q.split("\\s+");
         return demoCatalog.stream()
                 .filter(o -> {
-                    String haystack = (o.title() + " "
+                    String haystack = normalizeAscii(o.title() + " "
                             + (o.brand() != null ? o.brand() : "") + " "
                             + (o.model() != null ? o.model() : "") + " "
                             + o.attributes().getOrDefault("categoria", "") + " "
                             + o.attributes().getOrDefault("componente", "") + " "
-                            + o.storeCode())
-                            .toLowerCase(Locale.ROOT);
+                            + o.attributes().values().stream().reduce("", (a, b) -> a + " " + b) + " "
+                            + o.storeCode());
                     for (String token : tokens) {
-                        if (haystack.contains(token)) {
-                            return true;
+                        if (!token.isBlank() && !matchesTokenFlexible(haystack, token)) {
+                            return false;
                         }
                     }
-                    return false;
+                    return true;
                 })
                 .toList();
+    }
+
+    private boolean matchesTokenFlexible(String haystack, String token) {
+        if (token.isBlank()) {
+            return false;
+        }
+        if (haystack.contains(token)) {
+            return true;
+        }
+        if (token.length() > 4 && token.endsWith("es") && haystack.contains(token.substring(0, token.length() - 2))) {
+            return true;
+        }
+        return token.length() > 3 && token.endsWith("s") && haystack.contains(token.substring(0, token.length() - 1));
+    }
+
+    private String normalizeAscii(String input) {
+        if (input == null) {
+            return "";
+        }
+        String decomposed = Normalizer.normalize(input.trim().toLowerCase(Locale.ROOT), Normalizer.Form.NFD);
+        return decomposed.replaceAll("\\p{M}", "");
     }
 }
