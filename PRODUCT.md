@@ -31,13 +31,13 @@ Una persona escribe el producto o marca que necesita. SAMP consulta varias tiend
 - Búsqueda pública unificada por texto o marca, sin iniciar sesión.
 - Presentación transparente de ofertas con precio publicado, envío, impuestos conocidos, total estimado y enlace externo seguro a la tienda. No hay checkout ni pagos dentro de SAMP.
 - Cada tienda está marcada como real o de demostración y la interfaz debe mostrarlo.
-- Moneda de referencia USD; visualización por defecto COP; idioma inicial español, con claves preparadas para inglés.
-- Favoritos, alertas de precio, asistente IA con armador por presupuesto y panel de administración para tiendas, conectores, usuarios y catálogo.
-- Las vistas son plantillas del servidor; los estados de carga, vacío, error y fallo parcial de tiendas deben existir.
+- Moneda de referencia interna USD (con tasa y fecha almacenadas); **interfaz unificada exclusivamente en pesos colombianos (COP) y español (Colombia)** para evitar ambigüedad de monedas o idiomas.
+- Favoritos, alertas de precio, asistente IA con armador por presupuesto, preferencia de mostrar/ocultar datos de ejemplo (`show_demo`) y panel de administración para tiendas, conectores, usuarios y catálogo.
+- Las vistas son plantillas del servidor con hoja CSS consolidada (`samp-core.css`); los estados de carga, vacío, error (404/403/500 en español) y fallo parcial de tiendas deben existir.
 
 ## Brand Commitments
 
-El nombre es **SAMP**. El equipo tiene un logo (imagen enviada por el usuario en el chat el 2026-11-17; el archivo aún no está en el proyecto). Es una marca en forma de «S» plegada en azul brillante (aprox. `#0B7BF2`) con un pliegue azul más profundo (aprox. `#1447C0`) que termina en turquesa (aprox. `#22E3D2`), junto al texto «SAMP» en mayúsculas anchas de color azul marino (aprox. `#0F1E2E`) y la leyenda «SISTEMA AUTOMÁTICO DE MEJORES PRECIOS» en gris azulado sobre fondo gris muy claro (aprox. `#F4F6F9`). Los colores del sitio pueden derivarse de él; los valores son estimados a ojo y deben confirmarse con el archivo. Nota: el logo dice «Automático» y la especificación dice «Automatizado»; falta decidir cuál es el nombre oficial. No hay otro requisito visual fijado.
+El nombre oficial decidido es **SAMP — Sistema Automatizado de Mejores Precios**. La marca consiste en una «S» plegada en azul brillante (`#0B7BF2`) con pliegue azul profundo (`#1447C0`) y acento turquesa (`#22E3D2`), junto al texto «SAMP» en azul marino (`#0F1E2E`) y la leyenda «MEJORES PRECIOS».
 
 Preferencia visual confirmada por el usuario (2026-11-17): SAMP debe verse y sentirse como una **tienda en línea moderna y confiable**, aunque no vende productos propios sino que reúne las ofertas de todas las tiendas. Debe poder sentarse al lado de **Apple y Nike** en calidad de acabado: mucho aire, fotografía de producto grande, animaciones **sutiles y rápidas**, detalles cuidados y señales de confianza (tienda, moneda, fecha y tipo de dato siempre visibles). Esta preferencia sustituye a las direcciones temáticas exploradas (billetes, cartera de boletos, mapa de metro, etc.).
 

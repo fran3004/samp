@@ -9,10 +9,12 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrlPattern;
@@ -57,7 +59,71 @@ class WebPresentationTest {
         mockMvc.perform(get("/comparar")).andExpect(status().isNotFound());
 
         mockMvc.perform(get("/css/base/tokens.css")).andExpect(status().isOk());
+        mockMvc.perform(get("/css/samp-core.css")).andExpect(status().isOk());
         mockMvc.perform(get("/js/core/icons-sprite.js")).andExpect(status().isOk());
+        mockMvc.perform(get("/estados"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Estado de las tiendas")));
+    }
+
+    @Test
+    void loginPageShouldHideDemoCredentialsByDefaultAndEmitSecurityHeaders() throws Exception {
+        mockMvc.perform(get("/entrar"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("AdminSamp2026!"))))
+                .andExpect(content().string(not(containsString("Comprador2026!"))))
+                .andExpect(header().exists("Content-Security-Policy"))
+                .andExpect(header().string("Referrer-Policy", containsString("strict-origin-when-cross-origin")))
+                .andExpect(header().exists("Permissions-Policy"));
+    }
+
+    @Test
+    void actuatorMetricsAndOpenApiShouldBeRestrictedToAdmin() throws Exception {
+        mockMvc.perform(get("/actuator/health")).andExpect(status().isOk());
+        mockMvc.perform(get("/actuator/metrics")).andExpect(status().is3xxRedirection());
+        mockMvc.perform(get("/v3/api-docs")).andExpect(status().is3xxRedirection());
+    }
+
+    @Test
+    @WithMockUser(username = "comprador@samp.co", roles = "REGISTERED")
+    void registeredUserShouldReceiveForbiddenOnActuatorMetricsAndOpenApi() throws Exception {
+        mockMvc.perform(get("/actuator/metrics")).andExpect(status().isForbidden());
+        mockMvc.perform(get("/v3/api-docs")).andExpect(status().isForbidden());
+    }
+
+    @Test
+    @WithMockUser(username = "admin@samp.co", roles = "ADMIN")
+    void adminUserCanAccessActuatorMetricsAndOpenApi() throws Exception {
+        mockMvc.perform(get("/actuator/metrics")).andExpect(status().isOk());
+        mockMvc.perform(get("/v3/api-docs")).andExpect(status().isOk());
+    }
+
+    @Test
+    @WithMockUser(username = "comprador@samp.co", roles = "REGISTERED")
+    void showDemoPreferenceShouldActuallyFilterDemoOffersInResults() throws Exception {
+        mockMvc.perform(post("/cuenta/preferencias")
+                        .with(csrf())
+                        .param("currencyCode", "COP")
+                        .param("locale", "es-CO")
+                        .param("showDemo", "false"))
+                .andExpect(status().is3xxRedirection());
+
+        mockMvc.perform(get("/resultados").param("q", "Sony"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Ocultamos <b>3</b>")))
+                .andExpect(content().string(not(containsString("class=\"pcard\""))));
+
+        // Restaurar preferencia por defecto
+        mockMvc.perform(post("/cuenta/preferencias")
+                        .with(csrf())
+                        .param("currencyCode", "COP")
+                        .param("locale", "es-CO")
+                        .param("showDemo", "true"))
+                .andExpect(status().is3xxRedirection());
+
+        mockMvc.perform(get("/resultados").param("q", "Sony"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Sony WH-1000XM5")));
     }
 
     @Test

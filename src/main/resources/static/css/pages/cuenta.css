@@ -12,4 +12,9 @@
 .grid { --c: 3; }
 .pref .pr { display: grid; grid-template-columns: 1fr minmax(0, 300px); gap: 24px; align-items: center; padding: 20px 0; border-bottom: 1px solid var(--line); }
 
-@media (max-width: 900px) { .acc, .pref .pr { grid-template-columns: 1fr; } .grid { --c: 1; } }
+@media (max-width: 900px) {
+  .acc, .pref .pr { grid-template-columns: 1fr; gap: 24px; }
+  .anav { position: static; background: var(--surf); padding: 14px; border-radius: var(--r-lg); }
+  .vh h1 { font-size: 28px; }
+  .grid { --c: 1 !important; }
+}

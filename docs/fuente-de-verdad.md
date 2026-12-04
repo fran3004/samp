@@ -1,9 +1,9 @@
 # SAMP — Fuente de verdad
 
-Versión: 2026-11-26. Reemplaza al diseño `docs/superpowers/specs/2026-11-17-samp-design.md` y al plan `docs/superpowers/plans/2026-11-17-samp-implementation.md`, ambos escritos sobre la v1.0.
+Versión: 2026-12-03. Reemplaza al diseño `docs/superpowers/specs/2026-11-17-samp-design.md` y al plan `docs/superpowers/plans/2026-11-17-samp-implementation.md`, ambos escritos sobre la v1.0.
 
 ## 1. Orden de autoridad
-1. **Este documento** (decisiones del equipo tomadas después de la v2.0 y ajustadas el 2026-11-26).
+1. **Este documento** (decisiones del equipo tomadas después de la v2.0 y actualizadas tras la auditoría integral del 2026-12-03).
 2. **`docs/referencias/SAMP-Documentacion-Tecnica-v2.0.pdf`** (requisitos RF-01 a RF-26, módulos, IA, algoritmos) y **`SAMP-UML-Base-de-Datos.svg`** (46 tablas).
 3. `docs/referencias/guia-poo-prog2-01.pdf` y rúbrica RAP Momento 1 (criterios del curso Programación II: 4 pilares POO, 4 capas, consola + `ArrayList`, archivos JSON).
 4. La v1.0 (`Especificacion_Tecnica_SAMP.pdf`): solo como historial.
@@ -25,9 +25,10 @@ Si dos fuentes chocan, manda la de menor número.
 | IA y Armador general | Un único asistente de IA (chat + modo «armar» para cualquier categoría con presupuesto y consultas sobre el catálogo). `AiProvider` intercambiable: **Gemini** (plan gratuito) con **`MockProvider`** por defecto hasta configurar API key. Las tablas de armado (`builds`, `build_items`, `build_validations`, `item_specs`, `item_benchmarks`, `compat_rules`) se generalizan manteniendo las 52 tablas totales. |
 | Embeddings | `vector(768)`, un único modelo por índice; cambiarlo exige reindexar (`content_hash`). |
 | Usuarios | Tablas `users`, `roles`, `user_roles` (M:N) como la v2.0. Roles: `VISITOR`, `REGISTERED`, `ADMIN`. |
-| Paquetes (4 capas, en inglés) | `co.edu.upc.samp.domain` (entidades), `co.edu.upc.samp.repository` (datos), `co.edu.upc.samp.service` (servicios), `co.edu.upc.samp.presentation` (presentación). Todo identificador de código, clase, carpeta y archivo va en inglés; la presentación solo llama a `service` y `service` a `repository`. Cada clase lleva Javadoc. |
+| Paquetes (4 capas) | `co.edu.upc.samp.entidades`, `co.edu.upc.samp.datos`, `co.edu.upc.samp.servicios`, `co.edu.upc.samp.presentacion` (verificados automáticamente por `ArchitectureLayersTest` con ArchUnit). La presentación solo llama a `servicios` y `servicios` a `datos`. |
 | Imágenes | Solo se guarda la URL (`product_images`, `store_product_images`). No se copian archivos. |
-| Datos monetarios | `numeric(14,2)`; precio de referencia en USD con tasa y fecha guardadas; visualización por defecto en COP. |
+| Datos monetarios e idioma | `numeric(14,2)`; precio de referencia interno en USD con tasa y fecha guardadas; **interfaz unificada exclusivamente en pesos colombianos (COP) y español (Colombia)** (`es-CO`). |
+| Seguridad y privacidad | Cookies de sesión `HttpOnly` + `SameSite=Lax` + `Secure` en HTTPS (`SAMP_COOKIE_SECURE=true`); cabeceras `Content-Security-Policy`, `Referrer-Policy` y `Permissions-Policy`; `/actuator/metrics`, `/actuator/info`, `/swagger-ui/**` y `/v3/api-docs/**` restringidos a `ROLE_ADMIN`; credenciales de prueba ocultas en producción (`SAMP_SHOW_DEMO_CREDENTIALS=false`); `GEMINI_API_KEY` enviada en cabecera `x-goog-api-key` (nunca en URL). |
 | Legalidad y transparencia | Cada conector guarda `evidence_url` y `robots_checked_at`. Se respeta `robots.txt`. No se evaden captchas ni bloqueos. Lo desconocido (envío/impuestos) nunca se muestra como cero. |
 
 ## 3. Herramientas definidas
@@ -68,13 +69,12 @@ GitHub Actions (cron) ──► java -jar samp.jar --spring.profiles.active=scra
 - Umbral de calidad: una ejecución con `completeness_pct < 80` se marca `PARTIAL` y se alerta al administrador.
 - Pausa entre peticiones a una misma tienda: 1 a 3 s aleatorios; `User-Agent` identificable.
 
-## 6. Pendientes abiertos
-1. Tiendas concretas a scrapear además de eBay y Mercado Libre, y país de Mercado Libre. Cada una necesita `evidence_url`.
-2. Historial para RF-22: pide al menos 30 días. Antes del 30-nov hay que sembrar datos `DEMO` (columna `stores.data_kind`).
-3. Origen de `component_specs` y `benchmark_scores` para el armador de PC.
-4. Recorte de alcance de implementación (13 días, 3 personas) y reescritura del plan de implementación sobre esta base.
-5. Si las IPs de Actions se bloquean: activar el runner `self-hosted`.
-6. El logo dice «Automático» y la spec «Automatizado»: elegir un nombre.
+## 6. Estado de pendientes iniciales
+1. **Resuelto:** 5 tiendas definidas para Colombia (`MERCADOLIBRE_CO`, `AMAZON_CO`, `TEMU_CO`, `FALABELLA_CO`, `ALIEXPRESS_CO`) con respaldo transparente `DEMO` y limpieza de GTIN contaminado (`V6`).
+2. **Resuelto:** Historial de 30 días sembrado (`V5`) y ampliado continuamente por el perfil `scraper`.
+3. **Resuelto:** 10 reglas de compatibilidad implementadas en `BuildValidationService`, con las 8 reglas de hardware PC acotadas exclusivamente a armados de PC.
+4. **Resuelto:** Nombre oficial unificado como **SAMP — Sistema Automatizado de Mejores Precios** en plantillas, metadatos y documentación.
+5. **Operativo:** Si las IPs de GitHub Actions se bloquean por alguna tienda, activar un runner `self-hosted` manteniendo el respeto a `robots.txt`.
 
 ## 7. Cambios del UML respecto a la v2.0
 Ver `docs/uml/er-base-de-datos.md`: 46 → **52 tablas**.

@@ -138,6 +138,20 @@ class BusinessServicesTest {
         assertThat(build.validationPassed()).isTrue();
         assertThat(build.toolsInvoked()).contains("buscar_componentes", "calcular_total", "validar_compatibilidad");
         assertThat(build.answer()).contains("ESTUDIO");
+        assertThat(build.recommendedGroupKeys()).isNotEmpty();
+
+        AiOrchestrator.ChatReply gamingBuild = aiOrchestrator.ask(
+                "Arma un kit gaming con 1.5 millones", "BUILD", 1_500_000L, "GAMING");
+        assertThat(gamingBuild.validationPassed()).isTrue();
+        assertThat(gamingBuild.answer()).doesNotContainIgnoringCase("Nutella");
+        assertThat(gamingBuild.recommendedGroupKeys()).doesNotContain("3017620422003");
+
+        OutputValidator validator = new OutputValidator();
+        var hallucinated = validator.validate(
+                "El producto cuesta $ 9.999.999 COP en tienda.",
+                List.of(new co.edu.upc.samp.servicios.ia.AiTool.ToolResult("buscar_productos", true, "Sony WH-1000XM5 $ 1.399.000 COP", java.util.Map.of())));
+        assertThat(hallucinated.passed()).isFalse();
+        assertThat(hallucinated.issues()).anyMatch(n -> n.contains("9999999"));
 
         AiOrchestrator.ChatReply greeting = aiOrchestrator.ask("Hola", "CHAT", null, null);
         assertThat(greeting.validationPassed()).isTrue();

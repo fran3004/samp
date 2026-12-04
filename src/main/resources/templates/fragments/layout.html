@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 
-<!-- Fragmento HEAD: carga ordenada de CSS base, componentes y hoja específica de la página -->
+<!-- Fragmento HEAD: hoja consolidada samp-core.css y hoja específica de la página -->
 <head th:fragment="head(title, pageCss)">
  <meta charset="utf-8">
  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -11,13 +11,7 @@
  <link rel="preconnect" href="https://fonts.googleapis.com">
  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@600;700;800&family=Red+Hat+Mono:wght@500&family=Red+Hat+Text:wght@400;500;600;700&display=swap" rel="stylesheet">
- <link rel="stylesheet" th:href="@{/css/base/tokens.css}">
- <link rel="stylesheet" th:href="@{/css/base/reset.css}">
- <link rel="stylesheet" th:href="@{/css/base/animations.css}">
- <link rel="stylesheet" th:href="@{/css/components/buttons-chips.css}">
- <link rel="stylesheet" th:href="@{/css/components/forms.css}">
- <link rel="stylesheet" th:href="@{/css/components/cards.css}">
- <link rel="stylesheet" th:href="@{/css/components/navigation.css}">
+ <link rel="stylesheet" th:href="@{/css/samp-core.css}">
  <link rel="stylesheet" th:if="${pageCss != null}" th:href="@{'/css/pages/' + ${pageCss} + '.css'}">
 </head>
 
@@ -25,54 +19,54 @@
 
 <!-- Fragmento NAVBAR + overlays globales -->
 <th:block th:fragment="navbar(activePage)">
+ <a class="skip-link" href="#main-content">Saltar al contenido principal</a>
  <div class="live" role="status">
-  <span class="sdot ok pulse"></span>
-  <span><b>5 tiendas Colombia</b> conectadas (Mercado Libre, Amazon, Temu, Falabella, AliExpress) · <b>Precios transparentes en COP</b></span>
+  <span class="sdot ok pulse" aria-hidden="true"></span>
+  <span class="live-full"><b>5 tiendas en Colombia</b> conectadas (Mercado Libre, Amazon, Temu, Falabella y AliExpress) · <b>Precios transparentes en pesos colombianos (COP)</b></span>
+  <span class="live-short"><b>5 tiendas en Colombia</b> · Precios transparentes en COP</span>
  </div>
  <header class="nav" id="nav">
   <div class="wrap">
-   <button class="ibtn burger" type="button" data-drawer="mnav" aria-label="Abrir menú"><svg class="ic"><use href="#i-menu"/></svg></button>
-   <a class="logo" th:href="@{/}" aria-label="SAMP, inicio">
-    <svg><use href="#logo"/></svg>
+   <button class="ibtn burger" type="button" data-drawer="mnav" aria-label="Abrir menú"><svg class="ic" aria-hidden="true"><use href="#i-menu"/></svg></button>
+   <a class="logo" th:href="@{/}">
+    <svg aria-hidden="true"><use href="#logo"/></svg>
     <span>SAMP<small>MEJORES PRECIOS</small></span>
    </a>
    <nav class="menu" aria-label="Principal">
-    <button class="nl" type="button" data-mega aria-expanded="false">Categorías <svg class="ic chev"><use href="#i-chev"/></svg></button>
+    <button class="nl" type="button" data-mega aria-expanded="false" aria-controls="mega">Categorías <svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
     <a class="nl" th:href="@{/resultados}" th:attr="aria-current=${activePage == 'resultados'} ? 'page' : null">Explorar</a>
-    <a class="nl" th:href="@{/asistente}" th:attr="aria-current=${activePage == 'ia'} ? 'page' : null"><svg class="ic sm"><use href="#i-spark"/></svg>Asistente <span class="new">IA</span></a>
+    <a class="nl" th:href="@{/asistente}" th:attr="aria-current=${activePage == 'ia'} ? 'page' : null"><svg class="ic sm" aria-hidden="true"><use href="#i-spark"/></svg>Asistente <span class="new">IA</span></a>
    </nav>
-   <button class="nsearch" type="button" data-palette aria-label="Buscar">
-    <svg class="ic"><use href="#i-search"/></svg>
+   <button class="nsearch" type="button" data-palette>
+    <svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>
     <span>Busca productos en las 5 tiendas</span>
-    <span class="kbd">Ctrl</span><span class="kbd">K</span>
+    <span class="kbd" aria-hidden="true">Ctrl</span><span class="kbd" aria-hidden="true">K</span>
    </button>
    <div class="r">
-    <a class="ibtn hide-m tip" data-tip="Favoritos" th:href="@{/cuenta#favoritos}" aria-label="Favoritos"><svg class="ic"><use href="#i-heart"/></svg></a>
-    <a class="cur hide-m" th:href="@{/resultados(currency=${preferredCurrency == 'USD' ? 'COP' : 'USD'})}" aria-label="Cambiar moneda">
-     <svg class="ic sm"><use href="#i-globe"/></svg><span th:text="${preferredCurrency}">COP</span>
-    </a>
-    <a class="btn btn-p sm" th:if="${!isAuthenticated}" th:href="@{/entrar}"><svg class="ic sm"><use href="#i-user"/></svg>Entrar</a>
-    <button class="ibtn" type="button" th:if="${isAuthenticated}" data-pop="p-user" aria-label="Tu cuenta" style="margin-left:4px">
-     <span class="avatar" th:text="${currentUserInitials}">US</span>
+    <a class="ibtn hide-m tip" data-tip="Favoritos" th:href="@{/cuenta#favoritos}" aria-label="Favoritos"><svg class="ic" aria-hidden="true"><use href="#i-heart"/></svg></a>
+    <a class="btn btn-p sm" th:if="${!isAuthenticated}" th:href="@{/entrar}"><svg class="ic sm" aria-hidden="true"><use href="#i-user"/></svg>Entrar</a>
+    <button class="ibtn" type="button" th:if="${isAuthenticated}" data-pop="p-user" aria-expanded="false" aria-controls="p-user" style="margin-left:4px">
+     <span class="avatar" aria-hidden="true" th:text="${currentUserInitials}">US</span>
+     <span class="sr">Menú de tu cuenta</span>
     </button>
    </div>
   </div>
-  <div class="mega" id="mega" role="dialog" aria-label="Categorías">
+  <div class="mega" id="mega" role="region" aria-label="Categorías y tiendas">
    <div class="in wrap">
     <div class="cats">
-     <a class="mi hl" th:href="@{/resultados(q='Sony')}"><svg class="ic"><use href="#i-head"/></svg>Audio</a>
-     <a class="mi" th:href="@{/resultados(q='Logitech')}"><svg class="ic"><use href="#i-pad"/></svg>Periféricos y gaming</a>
-     <a class="mi" th:href="@{/resultados(q='Freidora')}"><svg class="ic"><use href="#i-speaker"/></svg>Hogar y cocina</a>
-     <a class="mi" th:href="@{/resultados(q='Hub')}"><svg class="ic"><use href="#i-cpu"/></svg>Accesorios USB-C</a>
-     <a class="mi" th:href="@{/resultados(gtin='3017620422003')}"><svg class="ic"><use href="#i-cart"/></svg>Mercado (GTIN)</a>
+     <a class="mi hl" th:href="@{/resultados(q='Sony')}"><svg class="ic" aria-hidden="true"><use href="#i-head"/></svg>Audio</a>
+     <a class="mi" th:href="@{/resultados(q='Logitech')}"><svg class="ic" aria-hidden="true"><use href="#i-pad"/></svg>Periféricos y videojuegos</a>
+     <a class="mi" th:href="@{/resultados(q='Freidora')}"><svg class="ic" aria-hidden="true"><use href="#i-speaker"/></svg>Hogar y cocina</a>
+     <a class="mi" th:href="@{/resultados(q='Hub')}"><svg class="ic" aria-hidden="true"><use href="#i-cpu"/></svg>Accesorios USB-C</a>
+     <a class="mi" th:href="@{/resultados(gtin='3017620422003')}"><svg class="ic" aria-hidden="true"><use href="#i-cart"/></svg>Mercado y alimentos</a>
     </div>
     <div class="lk">
-     <h4>Tiendas Colombia</h4>
-     <a th:href="@{/resultados(q='Mercado Libre')}">Mercado Libre Colombia</a>
-     <a th:href="@{/resultados(q='Amazon')}">Amazon (Envío a Colombia)</a>
-     <a th:href="@{/resultados(q='Temu')}">Temu Colombia</a>
-     <a th:href="@{/resultados(q='Falabella')}">Falabella Colombia</a>
-     <a th:href="@{/resultados(q='AliExpress')}">AliExpress Choice</a>
+     <h4>Tiendas en Colombia</h4>
+     <a th:href="@{/resultados(store='MERCADOLIBRE_CO')}">Mercado Libre Colombia</a>
+     <a th:href="@{/resultados(store='AMAZON_CO')}">Amazon (Envío a Colombia)</a>
+     <a th:href="@{/resultados(store='TEMU_CO')}">Temu Colombia</a>
+     <a th:href="@{/resultados(store='FALABELLA_CO')}">Falabella Colombia</a>
+     <a th:href="@{/resultados(store='ALIEXPRESS_CO')}">AliExpress Choice</a>
     </div>
     <div class="lk">
      <h4>Herramientas</h4>
@@ -81,9 +75,9 @@
      <a th:href="@{/asistente(modo='BUILD')}">Armar lista con presupuesto</a>
     </div>
     <a class="promo" th:href="@{/asistente(modo='BUILD')}">
-     <span class="chip teal"><svg class="ic"><use href="#i-spark"/></svg>Asistente IA</span>
+     <span class="chip teal"><svg class="ic" aria-hidden="true"><use href="#i-spark"/></svg>Asistente IA</span>
      <h3 style="font-size:22px">Arma cualquier compra con presupuesto</h3>
-     <p class="ink2" style="font-size:14px">Encuentra lo que necesitas en 5 tiendas con total transparencia en COP.</p>
+     <p class="ink2" style="font-size:14px">Encuentra lo que necesitas en 5 tiendas con total transparencia en pesos colombianos.</p>
     </a>
    </div>
   </div>
@@ -91,91 +85,94 @@
 
  <div class="pop" id="p-user" style="--o:top right" th:if="${isAuthenticated}">
   <div class="row" style="padding:10px 12px 12px;--g:12px">
-   <span class="avatar" th:text="${currentUserInitials}">US</span>
+   <span class="avatar" aria-hidden="true" th:text="${currentUserInitials}">US</span>
    <div><b style="display:block" th:text="${currentUserName}">Usuario</b><span class="mut" style="font-size:13px" th:text="${currentUserEmail}">correo</span></div>
   </div>
   <div class="msep"></div>
-  <a class="mi" th:href="@{/cuenta#favoritos}"><svg class="ic"><use href="#i-heart"/></svg>Favoritos</a>
-  <a class="mi" th:href="@{/cuenta#alertas}"><svg class="ic"><use href="#i-bell"/></svg>Alertas de precio</a>
-  <a class="mi" th:href="@{/cuenta#notificaciones}"><svg class="ic"><use href="#i-mail"/></svg>Notificaciones<span class="end chip blue" th:if="${unreadNotificationsCount > 0}" th:text="${unreadNotificationsCount}" style="height:20px;font-size:11px">1</span></a>
-  <a class="mi" th:href="@{/cuenta#armados}"><svg class="ic"><use href="#i-spark"/></svg>Mis armados IA</a>
-  <a class="mi" th:href="@{/cuenta#preferencias}"><svg class="ic"><use href="#i-gear"/></svg>Preferencias</a>
+  <a class="mi" th:href="@{/cuenta#favoritos}"><svg class="ic" aria-hidden="true"><use href="#i-heart"/></svg>Favoritos</a>
+  <a class="mi" th:href="@{/cuenta#alertas}"><svg class="ic" aria-hidden="true"><use href="#i-bell"/></svg>Alertas de precio</a>
+  <a class="mi" th:href="@{/cuenta#notificaciones}"><svg class="ic" aria-hidden="true"><use href="#i-mail"/></svg>Notificaciones<span class="end chip blue" th:if="${unreadNotificationsCount > 0}" th:text="${unreadNotificationsCount}" style="height:20px;font-size:11px">1</span></a>
+  <a class="mi" th:href="@{/cuenta#armados}"><svg class="ic" aria-hidden="true"><use href="#i-spark"/></svg>Mis listas guardadas</a>
+  <a class="mi" th:href="@{/cuenta#preferencias}"><svg class="ic" aria-hidden="true"><use href="#i-gear"/></svg>Preferencias</a>
   <th:block th:if="${isAdmin}">
    <div class="msep"></div>
-   <a class="mi" th:href="@{/admin}"><svg class="ic"><use href="#i-shield"/></svg>Administración<span class="end chip dark" style="height:20px;font-size:11px">Admin</span></a>
+   <a class="mi" th:href="@{/admin}"><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg>Administración<span class="end chip dark" style="height:20px;font-size:11px">Admin</span></a>
   </th:block>
   <div class="msep"></div>
   <form th:action="@{/salir}" method="post">
-   <button type="submit" class="mi dg"><svg class="ic"><use href="#i-logout"/></svg>Cerrar sesión</button>
+   <button type="submit" class="mi dg"><svg class="ic" aria-hidden="true"><use href="#i-logout"/></svg>Cerrar sesión</button>
   </form>
  </div>
 
  <div class="backdrop" id="bd"></div>
- <aside class="drawer" id="mnav" aria-label="Menú móvil">
+ <aside class="drawer" id="mnav" aria-label="Menú móvil" aria-hidden="true" inert>
   <div class="dh">
-   <a class="logo" th:href="@{/}"><svg><use href="#logo"/></svg><span>SAMP</span></a>
-   <button class="ibtn" type="button" data-close aria-label="Cerrar"><svg class="ic"><use href="#i-x"/></svg></button>
+   <a class="logo" th:href="@{/}"><svg aria-hidden="true"><use href="#logo"/></svg><span>SAMP</span></a>
+   <button class="ibtn" type="button" data-close aria-label="Cerrar menú"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
   </div>
   <div class="db">
-   <a class="mi" th:href="@{/}"><svg class="ic"><use href="#i-home"/></svg>Inicio</a>
-   <a class="mi" th:href="@{/resultados}"><svg class="ic"><use href="#i-search"/></svg>Explorar ofertas</a>
-   <a class="mi" th:href="@{/asistente}"><svg class="ic"><use href="#i-spark"/></svg>Asistente IA</a>
+   <a class="mi" th:href="@{/}"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg>Inicio</a>
+   <a class="mi" th:href="@{/resultados}"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>Explorar ofertas</a>
+   <a class="mi" th:href="@{/asistente}"><svg class="ic" aria-hidden="true"><use href="#i-spark"/></svg>Asistente IA</a>
    <div class="msep"></div>
-   <a class="mi" th:href="@{/cuenta#favoritos}"><svg class="ic"><use href="#i-heart"/></svg>Mi cuenta</a>
-   <a class="mi" th:if="${isAdmin}" th:href="@{/admin}"><svg class="ic"><use href="#i-shield"/></svg>Administración</a>
+   <a class="mi" th:href="@{/cuenta#favoritos}"><svg class="ic" aria-hidden="true"><use href="#i-heart"/></svg>Mi cuenta</a>
+   <a class="mi" th:href="@{/estados}"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg>Estado de las tiendas</a>
+   <a class="mi" th:if="${isAdmin}" th:href="@{/admin}"><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg>Administración</a>
   </div>
  </aside>
 
- <div class="palette" id="pal" role="dialog" aria-label="Búsqueda rápida">
+ <div class="palette" id="pal" role="dialog" aria-modal="true" aria-label="Búsqueda rápida" aria-hidden="true" inert>
   <form class="pin" th:action="@{/resultados}" method="get">
-   <svg class="ic lg"><use href="#i-search"/></svg>
-   <input name="q" placeholder="Busca un producto o marca en las 5 tiendas y pulsa Enter" aria-label="Buscar">
-   <span class="kbd">Esc</span>
+   <svg class="ic lg" aria-hidden="true"><use href="#i-search"/></svg>
+   <input name="q" placeholder="Busca un producto o marca y pulsa Enter" aria-label="Buscar producto o marca">
+   <button class="ibtn sm" type="button" data-close aria-label="Cerrar búsqueda"><svg class="ic sm" aria-hidden="true"><use href="#i-x"/></svg></button>
   </form>
   <div class="pb">
-   <div class="mhead">Accesos rápidos</div>
-   <a class="mi" th:href="@{/resultados(q='Sony WH-1000XM5')}"><svg class="ic"><use href="#i-search"/></svg>Sony WH-1000XM5</a>
-   <a class="mi" th:href="@{/resultados(q='Logitech G502')}"><svg class="ic"><use href="#i-search"/></svg>Logitech G502 HERO</a>
-   <a class="mi" th:href="@{/asistente(modo='BUILD')}"><svg class="ic"><use href="#i-spark"/></svg>Armar lista con el asistente IA</a>
+   <div class="mhead">Búsquedas rápidas</div>
+   <a class="mi" th:href="@{/resultados(q='Sony WH-1000XM5')}"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>Sony WH-1000XM5</a>
+   <a class="mi" th:href="@{/resultados(q='Logitech G502')}"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>Logitech G502 HERO</a>
+   <a class="mi" th:href="@{/asistente(modo='BUILD')}"><svg class="ic" aria-hidden="true"><use href="#i-spark"/></svg>Armar lista con el asistente IA</a>
   </div>
-  <div class="pf"><span><span class="kbd">Enter</span> buscar</span><span><span class="kbd">Esc</span> cerrar</span><span style="margin-left:auto">5 tiendas Colombia</span></div>
+  <div class="pf"><span><span class="kbd">Enter</span> buscar</span><span><span class="kbd">Esc</span> cerrar</span><span style="margin-left:auto">Precios en COP</span></div>
  </div>
 
  <div class="toasts" id="toasts" aria-live="polite"></div>
 </th:block>
 
+<!-- Fragmento TABBAR móvil reutilizable -->
+<nav th:fragment="tabbar(activePage)" class="tabbar" aria-label="Accesos móviles">
+ <a th:href="@{/}" th:attr="aria-current=${activePage == 'inicio'} ? 'page' : null"><svg class="ic lg" aria-hidden="true"><use href="#i-home"/></svg>Inicio</a>
+ <a th:href="@{/resultados}" th:attr="aria-current=${activePage == 'resultados' || activePage == 'producto'} ? 'page' : null"><svg class="ic lg" aria-hidden="true"><use href="#i-search"/></svg>Buscar</a>
+ <a th:href="@{/asistente}" th:attr="aria-current=${activePage == 'ia'} ? 'page' : null"><svg class="ic lg" aria-hidden="true"><use href="#i-spark"/></svg>IA</a>
+ <a th:href="@{/cuenta}" th:attr="aria-current=${activePage == 'cuenta'} ? 'page' : null"><svg class="ic lg" aria-hidden="true"><use href="#i-user"/></svg>Cuenta</a>
+</nav>
+
 <!-- Fragmento FOOTER + barra móvil + scripts modulares -->
-<th:block th:fragment="footer(pageJs)">
+<th:block th:fragment="footer(pageJs, activePage)">
  <footer class="foot">
   <div class="wrap">
    <div class="cols">
     <div>
-     <a class="logo" th:href="@{/}"><svg><use href="#logo"/></svg><span>SAMP<small>MEJORES PRECIOS</small></span></a>
-     <p style="margin-top:18px;max-width:40ch">Sistema Automatizado de Mejores Precios. Facilitamos la búsqueda y compra de productos desde un solo lugar reuniendo 5 tiendas para Colombia con total transparencia en COP.</p>
+     <a class="logo" th:href="@{/}"><svg aria-hidden="true"><use href="#logo"/></svg><span>SAMP<small>MEJORES PRECIOS</small></span></a>
+     <p style="margin-top:18px;max-width:40ch">Sistema Automatizado de Mejores Precios. Reunimos 5 tiendas en línea para Colombia con total transparencia en pesos colombianos (COP).</p>
     </div>
-    <div><h4>Explorar</h4><ul><li><a th:href="@{/resultados}">Explorar catálogo</a></li><li><a th:href="@{/asistente}">Asistente IA</a></li><li><a th:href="@{/asistente(modo='BUILD')}">Armar lista con IA</a></li></ul></div>
-    <div><h4>Tu cuenta</h4><ul><li><a th:href="@{/cuenta#favoritos}">Favoritos</a></li><li><a th:href="@{/cuenta#alertas}">Alertas</a></li><li><a th:href="@{/cuenta#armados}">Mis armados</a></li><li><a th:href="@{/entrar}">Ingresar</a></li></ul></div>
-    <div><h4>Tiendas</h4><ul><li><a th:href="@{/resultados(q='Mercado Libre')}">Mercado Libre</a></li><li><a th:href="@{/resultados(q='Amazon')}">Amazon</a></li><li><a th:href="@{/resultados(q='Temu')}">Temu</a></li><li><a th:href="@{/resultados(q='Falabella')}">Falabella</a></li><li><a th:href="@{/resultados(q='AliExpress')}">AliExpress</a></li></ul></div>
-    <div><h4>Transparencia</h4><ul><li><a th:href="@{/estados}">Estados del sistema</a></li><li><a th:href="@{/admin}">Administración</a></li></ul></div>
+    <div><h3>Explorar</h3><ul><li><a th:href="@{/resultados}">Explorar catálogo</a></li><li><a th:href="@{/asistente}">Asistente IA</a></li><li><a th:href="@{/asistente(modo='BUILD')}">Armar lista con IA</a></li></ul></div>
+    <div><h3>Tu cuenta</h3><ul><li><a th:href="@{/cuenta#favoritos}">Favoritos</a></li><li><a th:href="@{/cuenta#alertas}">Alertas de precio</a></li><li><a th:href="@{/cuenta#armados}">Mis listas guardadas</a></li><li><a th:href="@{/entrar}">Ingresar</a></li></ul></div>
+    <div><h3>Tiendas</h3><ul><li><a th:href="@{/resultados(store='MERCADOLIBRE_CO')}">Mercado Libre</a></li><li><a th:href="@{/resultados(store='AMAZON_CO')}">Amazon</a></li><li><a th:href="@{/resultados(store='TEMU_CO')}">Temu</a></li><li><a th:href="@{/resultados(store='FALABELLA_CO')}">Falabella</a></li><li><a th:href="@{/resultados(store='ALIEXPRESS_CO')}">AliExpress</a></li></ul></div>
+    <div><h3>Transparencia</h3><ul><li><a th:href="@{/estados}">Estado de las tiendas</a></li><li th:if="${isAdmin}"><a th:href="@{/admin}">Administración</a></li></ul></div>
    </div>
    <div class="bt">
     <span>© 2026 SAMP · Sistema Automatizado de Mejores Precios. SAMP no vende productos ni procesa pagos.</span>
-    <span th:if="${usdCopRate != null}" th:text="'Tasa informativa: 1 USD = $ ' + ${#numbers.formatDecimal(usdCopRate.rate(), 0, 'POINT', 0, 'COMMA')} + ' COP (' + ${usdCopRate.source()} + ' · ' + ${#temporals.format(usdCopRate.fetchedAt(), 'dd/MM/yyyy')} + ')'">Moneda de referencia: USD · Visualización: COP</span>
+    <span th:if="${usdCopRate != null}" th:text="'Tasa informativa de conversión: 1 dólar = $ ' + ${#numbers.formatDecimal(usdCopRate.rate(), 0, 'POINT', 0, 'COMMA')} + ' COP (' + ${#temporals.format(usdCopRate.fetchedAt(), 'dd/MM/yyyy')} + ')'">Precios mostrados en pesos colombianos (COP)</span>
    </div>
   </div>
  </footer>
 
- <nav class="tabbar" aria-label="Accesos móviles">
-  <a th:href="@{/}"><svg class="ic lg"><use href="#i-home"/></svg>Inicio</a>
-  <a th:href="@{/resultados}"><svg class="ic lg"><use href="#i-search"/></svg>Buscar</a>
-  <a th:href="@{/asistente}"><svg class="ic lg"><use href="#i-spark"/></svg>IA</a>
-  <a th:href="@{/cuenta}"><svg class="ic lg"><use href="#i-user"/></svg>Cuenta</a>
- </nav>
-
+ <th:block th:replace="~{fragments/layout :: tabbar(${activePage})}"></th:block>
  <th:block th:replace="~{fragments/layout :: scripts(${pageJs})}"></th:block>
 </th:block>
 
-<!-- Fragmento SCRIPTS modulares (para páginas sin footer como asistente, entrar y admin) -->
+<!-- Fragmento SCRIPTS modulares -->
 <th:block th:fragment="scripts(pageJs)">
  <script th:src="@{/js/core/icons-sprite.js}"></script>
  <script th:src="@{/js/core/navigation.js}"></script>

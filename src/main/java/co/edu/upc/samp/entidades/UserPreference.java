@@ -25,6 +25,9 @@ public class UserPreference {
     @Column(nullable = false, length = 10)
     private String locale = "es-CO";
 
+    @Column(name = "show_demo", nullable = false)
+    private boolean showDemo = true;
+
     protected UserPreference() {
     }
 
@@ -63,5 +66,13 @@ public class UserPreference {
         if (locale != null && !locale.isBlank()) {
             this.locale = locale.trim();
         }
+    }
+
+    public boolean isShowDemo() {
+        return showDemo;
+    }
+
+    public void setShowDemo(boolean showDemo) {
+        this.showDemo = showDemo;
     }
 }

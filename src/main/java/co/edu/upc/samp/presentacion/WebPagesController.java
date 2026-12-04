@@ -13,6 +13,7 @@ import co.edu.upc.samp.servicios.ia.ToolRegistry;
 import co.edu.upc.samp.servicios.ingesta.ScrapeOrchestrator;
 import co.edu.upc.samp.servicios.seguridad.AuthService;
 import com.google.gson.Gson;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -49,6 +50,9 @@ public class WebPagesController {
     private final ExchangeRateService exchangeRateService;
     private final Gson gson = new Gson();
 
+    @Value("${samp.auth.show-demo-credentials:false}")
+    private boolean showDemoCredentials;
+
     /**
      * Construye el controlador inyectando únicamente servicios de negocio.
      */
@@ -75,91 +79,90 @@ public class WebPagesController {
     }
 
     /**
-     * Página de inicio pública con buscador, estado de las 5 tiendas y ofertas destacadas.
+     * Página de inicio pública con buscador, estado de las 5 tiendas y hasta 5 ofertas destacadas.
      */
     @GetMapping({"/", "/index"})
     public String home(Authentication authentication, Model model) {
-        String cur = resolveCurrency(null, authentication);
-        SearchService.SearchResponse featured = searchService.search(new SearchQuery("", "", "", cur, 20), false);
-        model.addAttribute("featuredGroups", featured.groups());
-        model.addAttribute("storeStatuses", featured.storeStatuses());
-        model.addAttribute("totalOffers", featured.totalOffers());
-        model.addAttribute("currency", cur);
+        boolean showDemo = resolveShowDemo(authentication);
+        SearchService.SearchResponse catalog = searchService.search(new SearchQuery("", "", "", "COP", 30), false);
+        List<SearchService.ProductComparisonGroup> filtered = filterGroups(catalog.groups(), false, showDemo, "");
+        List<SearchService.ProductComparisonGroup> featuredGroups = curateFeaturedGroups(filtered, 5);
+        int visibleOffers = filtered.stream().mapToInt(g -> g.offers().size()).sum();
+
+        model.addAttribute("featuredGroups", featuredGroups);
+        model.addAttribute("storeStatuses", catalog.storeStatuses());
+        model.addAttribute("totalOffers", visibleOffers);
+        model.addAttribute("currency", "COP");
+        model.addAttribute("showDemo", showDemo);
         return "index";
     }
 
     /**
-     * Página de resultados de búsqueda por texto o GTIN, con filtros y transparencia por tienda.
+     * Página de resultados de búsqueda por texto, tienda o código de producto, siempre en COP.
      */
     @GetMapping("/resultados")
     public String results(
             @RequestParam(name = "q", defaultValue = "") String queryText,
             @RequestParam(name = "gtin", defaultValue = "") String gtin,
-            @RequestParam(name = "currency", required = false) String currency,
+            @RequestParam(name = "store", defaultValue = "") String storeCode,
             @RequestParam(name = "onlyComplete", defaultValue = "false") boolean onlyComplete,
             @RequestParam(name = "live", defaultValue = "false") boolean live,
             Authentication authentication,
             Model model
     ) {
-        String effectiveCurrency = resolveCurrency(currency, authentication);
-        SearchQuery query = new SearchQuery(queryText, gtin, "", effectiveCurrency, 30);
+        boolean showDemo = resolveShowDemo(authentication);
+        SearchQuery query = new SearchQuery(queryText, gtin, "", "COP", 30);
         SearchService.SearchResponse response = searchService.search(query, live);
 
-        List<SearchService.ProductComparisonGroup> groups = response.groups();
-        if (onlyComplete) {
-            groups = groups.stream()
-                    .map(g -> {
-                        var completeOffers = g.offers().stream()
-                                .filter(SearchService.ComparedOffer::completeTotal)
-                                .toList();
-                        if (completeOffers.isEmpty()) {
-                            return null;
-                        }
-                        return new SearchService.ProductComparisonGroup(
-                                g.groupKey(), g.canonicalTitle(), g.brand(), g.gtin(), g.imageUrl(),
-                                g.exactMatch(), g.matchBadge(), completeOffers, completeOffers.getFirst(), g.buyAdvice()
-                        );
-                    })
-                    .filter(java.util.Objects::nonNull)
-                    .toList();
+        List<SearchService.ProductComparisonGroup> groups = filterGroups(response.groups(), onlyComplete, showDemo, storeCode);
+        int visibleOffers = groups.stream().mapToInt(g -> g.offers().size()).sum();
+        int hiddenByDemoPref = showDemo ? 0 : Math.max(0, response.totalOffers() - visibleOffers);
+
+        String displayTitle;
+        if (!queryText.isBlank()) {
+            displayTitle = queryText;
+        } else if (!gtin.isBlank()) {
+            displayTitle = "Código " + gtin;
+        } else if (!storeCode.isBlank()) {
+            displayTitle = searchService.friendlyStoreName(storeCode);
+        } else {
+            displayTitle = "todas las ofertas";
         }
 
-        List<SearchService.ProductComparisonGroup> exactGroups = groups.stream()
-                .filter(g -> g.exactMatch() || g.offers().size() > 1)
-                .toList();
-        List<SearchService.ProductComparisonGroup> otherGroups = groups.stream()
-                .filter(g -> !g.exactMatch() && g.offers().size() == 1)
-                .toList();
-
-        model.addAttribute("queryText", queryText.isBlank() ? (gtin.isBlank() ? "todas las ofertas" : "GTIN " + gtin) : queryText);
+        model.addAttribute("queryText", displayTitle);
         model.addAttribute("rawQuery", queryText);
         model.addAttribute("gtin", gtin);
-        model.addAttribute("currency", query.targetCurrency());
+        model.addAttribute("storeCode", storeCode);
+        model.addAttribute("storeName", storeCode.isBlank() ? "" : searchService.friendlyStoreName(storeCode));
+        model.addAttribute("currency", "COP");
         model.addAttribute("onlyComplete", onlyComplete);
         model.addAttribute("live", live);
+        model.addAttribute("showDemo", showDemo);
+        model.addAttribute("hiddenByDemoPref", hiddenByDemoPref);
         model.addAttribute("groups", groups);
-        model.addAttribute("exactGroups", exactGroups);
-        model.addAttribute("otherGroups", otherGroups);
         model.addAttribute("storeStatuses", response.storeStatuses());
-        model.addAttribute("totalOffers", response.totalOffers());
+        model.addAttribute("totalOffers", visibleOffers);
         return "resultados";
     }
 
     /**
-     * Ficha detallada de producto con tabla transparente de ofertas, historial 30 días y veredicto IA.
+     * Ficha detallada de producto con tabla transparente de ofertas en COP e historial de 30 días.
      */
     @GetMapping({"/producto", "/producto/{groupKey}"})
     public String productDetail(
             @PathVariable(name = "groupKey", required = false) String groupKey,
-            @RequestParam(name = "currency", required = false) String currency,
             Authentication authentication,
             Model model
     ) {
-        String effectiveCurrency = resolveCurrency(currency, authentication);
-        SearchService.SearchResponse all = searchService.search(new SearchQuery("", "", "", effectiveCurrency, 30), false);
-        SearchService.ProductComparisonGroup selected = (groupKey != null && !groupKey.isBlank())
-                ? searchService.findGroupByKey(groupKey, effectiveCurrency)
-                : null;
+        SearchService.SearchResponse all = searchService.search(new SearchQuery("", "", "", "COP", 30), false);
+        SearchService.ProductComparisonGroup selected = null;
+        if (groupKey != null && !groupKey.isBlank()) {
+            selected = all.groups().stream()
+                    .filter(g -> g.groupKey().equalsIgnoreCase(groupKey)
+                            || (g.gtin() != null && g.gtin().equalsIgnoreCase(groupKey)))
+                    .findFirst()
+                    .orElse(null);
+        }
         if (selected == null && !all.groups().isEmpty()) {
             selected = all.groups().getFirst();
         }
@@ -169,7 +172,8 @@ public class WebPagesController {
                 .filter(g -> group == null || !g.groupKey().equals(group.groupKey()))
                 .limit(4)
                 .toList());
-        model.addAttribute("currency", effectiveCurrency);
+        model.addAttribute("currency", "COP");
+        model.addAttribute("dbBacked", databaseCatalogService.isDatabaseActive());
         if (group != null) {
             List<List<Object>> chartPoints = group.buyAdvice().history().stream()
                     .map(p -> List.<Object>of(p.date().format(SHORT_DATE), p.priceCop().longValue()))
@@ -182,9 +186,9 @@ public class WebPagesController {
     }
 
     /**
-     * Asistente de IA unificado (chat de consultas + modo armar cualquier categoría con presupuesto).
+     * Asistente de IA unificado (carga instantánea; las consultas se ejecutan de forma asíncrona en cliente).
      */
-    @GetMapping({"/asistente", "/armador-pc"})
+    @GetMapping("/asistente")
     public String assistant(
             @RequestParam(name = "modo", defaultValue = "CHAT") String mode,
             @RequestParam(name = "q", required = false) String initialQuestion,
@@ -192,22 +196,22 @@ public class WebPagesController {
             @RequestParam(name = "categoria", defaultValue = "GENERAL") String category,
             Model model
     ) {
-        String prompt = (initialQuestion != null && !initialQuestion.isBlank())
-                ? initialQuestion
-                : ("BUILD".equalsIgnoreCase(mode)
-                        ? "Arma una configuración equilibrada con el mejor total en las 5 tiendas"
-                        : "¿Conviene comprar o esperar por los Sony WH-1000XM5?");
+        String normalizedMode = "BUILD".equalsIgnoreCase(mode) ? "BUILD" : "CHAT";
+        String autoPrompt = "";
+        if (initialQuestion != null && !initialQuestion.isBlank()) {
+            autoPrompt = initialQuestion.trim();
+        } else if ("BUILD".equals(normalizedMode)) {
+            autoPrompt = "Arma una lista equilibrada para " + category.toLowerCase(Locale.ROOT)
+                    + (budgetCop != null && budgetCop > 0 ? " con presupuesto de " + budgetCop + " COP" : "");
+        }
 
-        AiOrchestrator.ChatReply initialReply = aiOrchestrator.ask(prompt, mode, budgetCop, category);
-        SearchService.SearchResponse catalog = searchService.search(new SearchQuery("", "", "", "COP", 6), false);
-
-        model.addAttribute("mode", mode.toUpperCase());
-        model.addAttribute("initialQuestion", prompt);
-        model.addAttribute("initialReply", initialReply);
+        AdminService.AiProviderStatus aiStatus = adminService.getAiProviderStatus();
+        model.addAttribute("mode", normalizedMode);
+        model.addAttribute("autoPrompt", autoPrompt);
         model.addAttribute("budgetCop", budgetCop);
         model.addAttribute("category", category);
+        model.addAttribute("aiProviderName", aiStatus.activeProvider());
         model.addAttribute("availableTools", toolRegistry.allTools().values());
-        model.addAttribute("suggestedGroups", catalog.groups().stream().limit(3).toList());
         return "asistente";
     }
 
@@ -220,6 +224,7 @@ public class WebPagesController {
             Model model
     ) {
         model.addAttribute("loginError", error != null);
+        model.addAttribute("showDemoCredentials", showDemoCredentials);
         return "entrar";
     }
 
@@ -256,7 +261,7 @@ public class WebPagesController {
     public String account(Authentication authentication, Model model) {
         String email = authentication.getName();
         UserAccountService.PreferenceView prefs = userAccountService.getPreferences(email);
-        model.addAttribute("favoriteGroups", userAccountService.listFavoriteGroups(email, prefs.currencyCode()));
+        model.addAttribute("favoriteGroups", userAccountService.listFavoriteGroups(email, "COP"));
         model.addAttribute("alerts", userAccountService.listAlerts(email));
         model.addAttribute("notifications", userAccountService.listNotifications(email));
         model.addAttribute("savedBuilds", userAccountService.listBuilds(email));
@@ -391,21 +396,23 @@ public class WebPagesController {
     }
 
     /**
-     * Actualiza las preferencias de moneda e idioma del usuario autenticado.
+     * Actualiza las preferencias de visualización del usuario autenticado (moneda fija COP e idioma español).
      */
     @PostMapping("/cuenta/preferencias")
     public String updatePreferences(
-            @RequestParam("currencyCode") String currencyCode,
-            @RequestParam("locale") String locale,
+            @RequestParam(name = "currencyCode", defaultValue = "COP") String currencyCode,
+            @RequestParam(name = "locale", defaultValue = "es-CO") String locale,
             @RequestParam(name = "showDemo", defaultValue = "false") boolean showDemo,
             Authentication authentication,
             RedirectAttributes redirectAttributes
     ) {
         try {
             UserAccountService.PreferenceView updated = userAccountService.updatePreferences(
-                    authentication.getName(), currencyCode, locale, showDemo);
+                    authentication.getName(), "COP", "es-CO", showDemo);
             redirectAttributes.addFlashAttribute("accountSuccess",
-                    "Preferencias guardadas: moneda " + updated.currencyCode() + " · idioma " + updated.locale() + ".");
+                    updated.showDemo()
+                            ? "Preferencias guardadas: se mostrarán ofertas reales y datos de ejemplo."
+                            : "Preferencias guardadas: se ocultarán las ofertas de ejemplo en las búsquedas.");
         } catch (SampException ex) {
             redirectAttributes.addFlashAttribute("accountError", ex.getMessage());
         }
@@ -545,24 +552,64 @@ public class WebPagesController {
     }
 
     /**
-     * Catálogo de estados del sistema (carga, vacío, fallo parcial y errores).
+     * Estado transparente y en vivo del sistema (tiendas, base de datos y políticas de cálculo).
      */
     @GetMapping("/estados")
-    public String systemStates() {
+    public String systemStates(Model model) {
+        SearchService.SearchResponse snapshot = searchService.search(new SearchQuery("", "", "", "COP", 30), false);
+        model.addAttribute("dbBacked", databaseCatalogService.isDatabaseActive());
+        model.addAttribute("dbSummary", databaseCatalogService.getSummary());
+        model.addAttribute("storeStatuses", snapshot.storeStatuses());
+        model.addAttribute("totalOffers", snapshot.totalOffers());
+        model.addAttribute("aiStatus", adminService.getAiProviderStatus());
         return "estados";
     }
 
-    private String resolveCurrency(String requested, Authentication authentication) {
-        if (requested != null && !requested.isBlank()) {
-            String upper = requested.trim().toUpperCase(Locale.ROOT);
-            if ("COP".equals(upper) || "USD".equals(upper)) {
-                return upper;
-            }
-        }
+    private boolean resolveShowDemo(Authentication authentication) {
         if (authentication != null && authentication.isAuthenticated() && !"anonymousUser".equals(authentication.getName())) {
-            return userAccountService.getPreferences(authentication.getName()).currencyCode();
+            return userAccountService.getPreferences(authentication.getName()).showDemo();
         }
-        return "COP";
+        return true;
+    }
+
+    private List<SearchService.ProductComparisonGroup> filterGroups(
+            List<SearchService.ProductComparisonGroup> groups,
+            boolean onlyComplete,
+            boolean showDemo,
+            String storeCode
+    ) {
+        String storeFilter = storeCode == null ? "" : storeCode.trim().toUpperCase(Locale.ROOT);
+        return groups.stream()
+                .map(g -> {
+                    var filteredOffers = g.offers().stream()
+                            .filter(o -> !onlyComplete || o.completeTotal())
+                            .filter(o -> showDemo || o.dataKind() == DataKind.REAL)
+                            .filter(o -> storeFilter.isEmpty() || storeFilter.equalsIgnoreCase(o.storeCode()))
+                            .toList();
+                    if (filteredOffers.isEmpty()) {
+                        return null;
+                    }
+                    return new SearchService.ProductComparisonGroup(
+                            g.groupKey(), g.canonicalTitle(), g.brand(), g.gtin(), g.imageUrl(),
+                            g.exactMatch(), g.matchBadge(), filteredOffers, filteredOffers.getFirst(), g.buyAdvice()
+                    );
+                })
+                .filter(java.util.Objects::nonNull)
+                .toList();
+    }
+
+    private List<SearchService.ProductComparisonGroup> curateFeaturedGroups(
+            List<SearchService.ProductComparisonGroup> groups,
+            int maxItems
+    ) {
+        return groups.stream()
+                .sorted(java.util.Comparator
+                        .<SearchService.ProductComparisonGroup, Boolean>comparing(
+                                g -> g.bestOffer().completeTotal(), java.util.Comparator.reverseOrder())
+                        .thenComparing(g -> g.offers().size(), java.util.Comparator.reverseOrder())
+                        .thenComparing(g -> g.bestOffer().totalInTarget().getAmount(), java.util.Comparator.reverseOrder()))
+                .limit(maxItems)
+                .toList();
     }
 
     private BigDecimal parseMoneyInput(String raw, String currency) {

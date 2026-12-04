@@ -7,18 +7,21 @@
 .gal .main img { width: 76%; height: 76%; object-fit: contain; border-radius: 20px; filter: drop-shadow(0 24px 24px rgba(11, 23, 38, .16)); }
 .gal .tg { position: absolute; top: 20px; left: 20px; display: flex; gap: 8px; z-index: 2; }
 
-.info h1 { font-size: clamp(32px, 3.2vw, 44px); margin: 12px 0 8px; }
+.info h1 { font-size: clamp(26px, 3.2vw, 44px); margin: 12px 0 8px; }
 .idl { display: flex; gap: 16px; flex-wrap: wrap; color: var(--mut); font-size: 14px; font-weight: 600; }
-.best { margin: 24px 0 18px; padding: 28px; background: var(--surf); border-radius: var(--r-xl); }
-.best .big { font: 800 clamp(40px, 4vw, 56px)/1 var(--f-disp); letter-spacing: -.035em; margin: 12px 0 6px; }
+.best { margin: 24px 0 18px; padding: 24px; background: var(--surf); border-radius: var(--r-xl); }
+.best .big { font: 800 clamp(30px, 4vw, 54px)/1.05 var(--f-disp); letter-spacing: -.035em; margin: 12px 0 6px; word-break: break-word; }
 .brk { display: grid; gap: 10px; margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--line-2); }
-.brk div { display: flex; justify-content: space-between; font-size: 15px; }
+.brk div { display: flex; justify-content: space-between; gap: 12px; font-size: 15px; flex-wrap: wrap; }
 .brk dt { color: var(--ink-2); display: flex; gap: 8px; align-items: center; }
 .brk dd { font-weight: 700; }
 .brk .tot { padding-top: 10px; border-top: 1px dashed var(--line-2); font: 800 18px var(--f-disp); }
 
-.acts { display: flex; gap: 10px; flex-wrap: wrap; }
+.acts { display: flex; gap: 10px; flex-wrap: wrap; align-items: stretch; }
+.acts .btn-p { flex: 1 1 240px; min-width: 0; white-space: normal; height: auto; min-height: 54px; padding: 12px 22px; text-align: center; line-height: 1.25; }
 .verdict { display: grid; grid-template-columns: auto 1fr; gap: 20px; align-items: center; padding: 22px 24px; border-radius: var(--r-lg); box-shadow: inset 0 0 0 1.5px #BFE6D3; background: linear-gradient(120deg, var(--ok-50), #fff 70%); margin-top: 18px; }
+.verdict.stable { box-shadow: inset 0 0 0 1.5px var(--act-100); background: linear-gradient(120deg, var(--act-50), #fff 70%); }
+.verdict.wait { box-shadow: inset 0 0 0 1.5px #F2D49B; background: linear-gradient(120deg, var(--warn-50), #fff 70%); }
 .verdict svg.g { width: 92px; height: 56px; }
 .verdict h3 { font-size: 20px; }
 .verdict p { font-size: 14px; color: var(--ink-2); margin-top: 4px; }

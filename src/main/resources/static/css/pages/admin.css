@@ -14,21 +14,39 @@ body { background: var(--surf); }
 .sb .env { margin-top: auto; padding: 14px; border-radius: 14px; background: #13243A; font-size: 13px; display: grid; gap: 8px; }
 .sb .env b { color: #fff; }
 
+.mburger { display: none; }
+.sb-close { display: none; color: #fff; }
 .main { min-width: 0; }
-.tb { position: sticky; top: 0; z-index: 20; height: 68px; display: flex; align-items: center; gap: 16px; padding: 0 32px; background: rgba(244, 246, 249, .86); backdrop-filter: blur(14px); border-bottom: 1px solid var(--line); }
+.tb { position: sticky; top: 0; z-index: 20; min-height: 68px; display: flex; align-items: center; gap: 12px; padding: 10px 32px; background: rgba(244, 246, 249, .92); backdrop-filter: blur(14px); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.tb-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .cnt { padding: 28px 32px 64px; }
 .vh { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 24px; }
-.vh h1 { font-size: 32px; }
+.vh h1 { font-size: clamp(24px, 3vw, 32px); }
 .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 16px; }
 .kpi { padding: 20px; border-radius: var(--r-lg); background: #fff; box-shadow: var(--sh-1); display: grid; gap: 4px; }
 .kpi small { color: var(--mut); font-weight: 700; font-size: 13px; display: flex; align-items: center; gap: 8px; }
 .kpi b { font: 800 32px/1.1 var(--f-disp); letter-spacing: -.02em; }
-.tw { background: #fff; border-radius: var(--r-lg); box-shadow: var(--sh-1); overflow: auto; }
+.tw { background: #fff; border-radius: var(--r-lg); box-shadow: var(--sh-1); overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.tw:focus-visible { outline: 3px solid var(--act); outline-offset: 2px; }
 .tw .tbl th { background: #FBFCFD; }
 .tw .tbl td { white-space: normal; }
 
 @media (max-width: 1100px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
-@media (max-width: 900px) { .adm { grid-template-columns: 1fr; } .sb { display: none; } .cnt { padding: 20px 16px 64px; } }
+@media (max-width: 900px) {
+  .adm { grid-template-columns: 1fr; }
+  .mburger { display: grid; }
+  .sb-close { display: grid; }
+  .sb { position: fixed; top: 0; bottom: 0; left: 0; z-index: 90; width: min(290px, 86vw); height: 100dvh; transform: translateX(-100%); transition: transform .36s var(--ease-drawer); box-shadow: var(--sh-3); overflow-y: auto; }
+  .sb.open { transform: none; }
+  .tb { padding: 10px 16px; gap: 8px; }
+  .tb-title { font-size: 16px; }
+  .tb-actions { width: 100%; margin-left: 0; justify-content: flex-start; }
+  .tb-actions .btn.sm { padding: 0 12px; font-size: 13px; }
+  .cnt { padding: 20px 16px 64px; }
+}
+@media (max-width: 480px) {
+  .kpis { grid-template-columns: 1fr; }
+}
 
 /* Barra de progreso en vivo para ingesta multi-tienda */
 .ing-card{padding:20px;margin-bottom:22px;display:grid;gap:12px;border:1.5px solid rgba(11,123,242,.22);background:linear-gradient(180deg,#ffffff 0%,#f7fbff 100%)}

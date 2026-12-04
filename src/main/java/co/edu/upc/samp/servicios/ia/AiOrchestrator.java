@@ -102,8 +102,19 @@ public class AiOrchestrator {
             String modelUsed,
             List<String> toolsInvoked,
             boolean validationPassed,
-            long latencyMs
+            long latencyMs,
+            List<String> recommendedGroupKeys
     ) {
+        public ChatReply(
+                String answer,
+                String providerUsed,
+                String modelUsed,
+                List<String> toolsInvoked,
+                boolean validationPassed,
+                long latencyMs
+        ) {
+            this(answer, providerUsed, modelUsed, toolsInvoked, validationPassed, latencyMs, List.of());
+        }
     }
 
     /**
@@ -167,6 +178,7 @@ public class AiOrchestrator {
         String finalAnswer = validation.passed()
                 ? response.answer()
                 : mockProvider.chat(request).answer();
+        List<String> recommendedKeys = extractRecommendedGroupKeys(evidence);
 
         return new ChatReply(
                 finalAnswer,
@@ -174,8 +186,33 @@ public class AiOrchestrator {
                 response.model(),
                 toolsInvoked,
                 validation.passed(),
-                response.latencyMs()
+                response.latencyMs(),
+                recommendedKeys
         );
+    }
+
+    private List<String> extractRecommendedGroupKeys(List<AiTool.ToolResult> evidence) {
+        if (evidence == null || evidence.isEmpty()) {
+            return List.of();
+        }
+        java.util.LinkedHashSet<String> keys = new java.util.LinkedHashSet<>();
+        for (AiTool.ToolResult r : evidence) {
+            if ("buscar_componentes".equals(r.toolName()) && r.data() instanceof List<?> list) {
+                for (Object item : list) {
+                    if (item instanceof SearchService.ComparedOffer o) {
+                        String key = (o.gtin() != null && !o.gtin().isBlank()) ? o.gtin() : o.storeCode() + "-" + o.id();
+                        keys.add(key);
+                    }
+                }
+            } else if ("buscar_productos".equals(r.toolName()) && r.data() instanceof List<?> list) {
+                for (Object item : list) {
+                    if (item instanceof SearchService.ProductComparisonGroup g && keys.size() < 4) {
+                        keys.add(g.groupKey());
+                    }
+                }
+            }
+        }
+        return List.copyOf(keys);
     }
 
     private String classifyIntent(String message, String mode, List<AiProvider.ConversationTurn> history) {
@@ -268,8 +305,12 @@ public class AiOrchestrator {
 
         if (buildMode) {
             long effectiveBudget = (budgetCop != null && budgetCop > 0) ? budgetCop : 3_000_000L;
+            String effectiveCategory = (category == null || category.isBlank()) ? "GENERAL" : category.trim();
             var itemsResult = toolRegistry.find("buscar_componentes")
-                    .map(t -> t.execute(Map.of("query", extractKeyword(query), "budgetCop", effectiveBudget)))
+                    .map(t -> t.execute(Map.of(
+                            "query", extractKeyword(query),
+                            "budgetCop", effectiveBudget,
+                            "category", effectiveCategory)))
                     .orElse(null);
             if (itemsResult != null) {
                 results.add(itemsResult);

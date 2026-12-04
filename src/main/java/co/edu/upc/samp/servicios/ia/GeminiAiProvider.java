@@ -130,13 +130,14 @@ public class GeminiAiProvider implements AiProvider {
         long start = System.currentTimeMillis();
         JsonObject body = buildPayload(request);
         String endpoint = "https://generativelanguage.googleapis.com/v1beta/models/"
-                + targetModel + ":generateContent?key=" + apiKey;
+                + targetModel + ":generateContent";
 
         try {
             HttpRequest httpRequest = HttpRequest.newBuilder()
                     .uri(URI.create(endpoint))
                     .timeout(Duration.ofSeconds(20))
                     .header("Content-Type", "application/json")
+                    .header("x-goog-api-key", apiKey)
                     .POST(HttpRequest.BodyPublishers.ofString(body.toString()))
                     .build();
 

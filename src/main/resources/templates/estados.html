@@ -1,13 +1,13 @@
 <!doctype html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head('Estado del sistema · SAMP', null)}"></head>
+<head th:replace="~{fragments/layout :: head('Estado de las tiendas · SAMP', null)}"></head>
 <body data-page="estados">
 
 <th:block th:replace="~{fragments/layout :: navbar('estados')}"></th:block>
 
-<main class="page"><div class="wrap">
+<main class="page" id="main-content"><div class="wrap">
  <div class="empty" th:if="${errorTitle != null}">
-  <span class="art"><svg class="ic xl"><use href="#i-alert"/></svg></span>
+  <span class="art"><svg class="ic xl" aria-hidden="true"><use href="#i-alert"/></svg></span>
   <span class="chip bad" th:text="'Error ' + ${errorCode}">Error</span>
   <h1 th:text="${errorTitle}">Ha ocurrido un problema</h1>
   <p th:text="${errorHint}">Verifica los datos ingresados e inténtalo de nuevo.</p>
@@ -18,13 +18,41 @@
  </div>
 
  <div class="stack-v" style="--g:24px" th:if="${errorTitle == null}">
-  <h1 class="ph-title">Estados de transparencia y resiliencia</h1>
-  <p class="mut">SAMP comunica de forma clara los estados de carga, vacío, error y fallo parcial de tiendas.</p>
-  <div class="banner ok"><svg class="ic"><use href="#i-check"/></svg><div><b>Sistema operativo:</b> 5 tiendas configuradas para Colombia con respaldo DEMO transparente y 52 tablas activas en Supabase.</div></div>
-  <div class="banner"><svg class="ic"><use href="#i-alert"/></svg><div><b>Fallo parcial de tienda:</b> Cuando una tienda restringe scraping o no responde, SAMP mantiene los resultados del resto y rotula el respaldo como DEMO.</div></div>
-  <div class="banner info"><svg class="ic"><use href="#i-info"/></svg><div><b>Costos desconocidos:</b> Nunca asumimos envío o impuestos faltantes como cero; esas ofertas se muestran como «Total estimado incompleto».</div></div>
+  <div>
+   <h1 class="ph-title">Estado actual de SAMP y transparencia</h1>
+   <p class="mut" style="margin-top:8px">Consulta en tiempo real cómo operan las 5 tiendas conectadas y nuestras reglas para mostrar precios honestos en COP.</p>
+  </div>
+
+  <div class="banner ok">
+   <svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>
+   <div>
+    <b>Servicio operativo:</b>
+    <span th:if="${dbBacked}" th:text="'Base de datos conectada con ' + ${totalOffers} + ' oferta(s) vigentes en las 5 tiendas de Colombia.'">Catálogo conectado.</span>
+    <span th:if="${!dbBacked}" th:text="'Operando en modo local con catálogo de respaldo (' + ${totalOffers} + ' oferta(s) de ejemplo disponibles).'">Modo local activo.</span>
+   </div>
+  </div>
+
+  <div class="panel" style="padding:20px" th:if="${storeStatuses != null}">
+   <h2 style="font-size:20px;margin-bottom:14px">Estado por tienda</h2>
+   <div style="overflow-x:auto" tabindex="0">
+    <table class="tbl">
+     <thead><tr><th>Tienda</th><th>Tipo de dato</th><th>Ofertas</th><th>Estado</th></tr></thead>
+     <tbody>
+      <tr th:each="st : ${storeStatuses}">
+       <td><b th:text="${st.storeName()}">Tienda</b></td>
+       <td><span class="chip" th:classappend="${st.dataKind().name() == 'REAL'} ? ' real' : ' demo'" th:text="${st.dataKind().name() == 'REAL'} ? 'Dato real' : 'Datos de ejemplo'">Datos de ejemplo</span></td>
+       <td class="num" th:text="${st.itemCount()}">0</td>
+       <td th:text="${st.note()}">Disponible</td>
+      </tr>
+     </tbody>
+    </table>
+   </div>
+  </div>
+
+  <div class="banner"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg><div><b>Si una tienda no responde:</b> SAMP conserva los resultados de las demás tiendas y rotula cualquier información de referencia como «Datos de ejemplo».</div></div>
+  <div class="banner info"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg><div><b>Costos desconocidos:</b> Nunca asumimos un envío o impuesto faltante como gratis ni como cero; esas ofertas siempre aparecen como «Menor precio publicado (costos pendientes)».</div></div>
  </div>
 </div></main>
 
-<th:block th:replace="~{fragments/layout :: footer(null)}"></th:block>
+<th:block th:replace="~{fragments/layout :: footer(null, 'estados')}"></th:block>
 </body></html>

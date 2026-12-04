@@ -46,6 +46,24 @@
     return 'line';
   }
 
+  function statusHumanLabel(status) {
+    switch (status) {
+      case 'SUCCESS': return 'Exitosa';
+      case 'COMPLETED': return 'Completada';
+      case 'PARTIAL': return 'Parcial';
+      case 'RUNNING': return 'En curso';
+      case 'FAILED': return 'Con error';
+      default: return status || 'En espera';
+    }
+  }
+
+  // Cerrar el menú lateral móvil al elegir una sección
+  document.querySelectorAll('#admin-sb [data-nav]').forEach(link => {
+    link.addEventListener('click', () => {
+      if (window.SAMP?.closeLayer) window.SAMP.closeLayer(false);
+    });
+  });
+
   function renderProgress(p) {
     if (!p || p.status === 'IDLE') return;
     card.hidden = false;
@@ -58,16 +76,16 @@
     elapsedEl.textContent = ((Number(p.elapsedMs || 0)) / 1000).toFixed(1) + ' s';
 
     titleEl.textContent = p.running
-      ? 'Ingesta multi-tienda en progreso'
-      : (p.status === 'COMPLETED' ? 'Ingesta completada' : 'Ingesta finalizada con alertas');
-    chipEl.textContent = p.status;
-    chipEl.className = 'chip mono ' + statusBadgeClass(p.status);
+      ? 'Actualización de precios en progreso'
+      : (p.status === 'COMPLETED' ? 'Actualización completada' : 'Actualización finalizada con avisos');
+    chipEl.textContent = statusHumanLabel(p.status);
+    chipEl.className = 'chip ' + statusBadgeClass(p.status);
     dotEl.className = p.running ? 'sdot ok pulse' : 'sdot ok';
 
     btn.disabled = Boolean(p.running);
     const labelSpan = btn.querySelector('span');
     if (labelSpan) {
-      labelSpan.textContent = p.running ? `Ingesta en curso (${pct}%)...` : 'Ejecutar ingesta ahora';
+      labelSpan.textContent = p.running ? `Actualizando (${pct}%)...` : 'Actualizar precios ahora';
     }
 
     if (Array.isArray(p.stores) && p.stores.length) {
@@ -75,7 +93,7 @@
         <div class="ing-store">
           <div class="top">
             <b>${escapeHtml(st.storeName)}</b>
-            <span class="chip ${statusBadgeClass(st.status)}" style="height:22px;font-size:11px">${escapeHtml(st.status)}</span>
+            <span class="chip ${statusBadgeClass(st.status)}" style="height:22px;font-size:11px">${escapeHtml(statusHumanLabel(st.status))}</span>
           </div>
           <small>${escapeHtml(st.connectorType)} · ${Number(st.itemsFetched || 0)} ofertas</small>
           <small>${escapeHtml(st.note)}</small>
@@ -94,7 +112,7 @@
         <tr>
           <td><b>${escapeHtml(ex.storeName)}</b></td>
           <td class="mono" style="font-size:12px">${escapeHtml(ex.connectorType)}</td>
-          <td><span class="chip ${cls}">${escapeHtml(ex.status)}</span></td>
+          <td><span class="chip ${cls}">${escapeHtml(statusHumanLabel(ex.status))}</span></td>
           <td class="mono" style="font-size:12px">${escapeHtml(ex.trigger)} / ${escapeHtml(ex.runner)}</td>
           <td class="num">${Number(ex.itemsFetched || 0)}</td>
           <td class="num">${escapeHtml(ex.completenessPct)}%</td>

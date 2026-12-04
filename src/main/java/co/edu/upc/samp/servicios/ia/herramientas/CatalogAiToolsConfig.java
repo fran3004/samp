@@ -218,6 +218,8 @@ public class CatalogAiToolsConfig {
             @Override
             public ToolResult execute(Map<String, Object> args) {
                 String q = String.valueOf(args.getOrDefault("query", "")).toLowerCase();
+                String requestedCategory = String.valueOf(args.getOrDefault("category", "GENERAL")).toLowerCase();
+                String combined = (q + " " + requestedCategory).trim();
                 long budget = args.get("budgetCop") instanceof Number n ? n.longValue() : Long.MAX_VALUE;
                 var response = searchService.search(SearchQuery.byText(""), false);
                 var candidates = response.groups().stream()
@@ -225,24 +227,42 @@ public class CatalogAiToolsConfig {
                         .filter(o -> o.totalInTarget().getAmount().longValue() <= budget)
                         .toList();
 
-                boolean techIntent = q.contains("pc") || q.contains("escritorio") || q.contains("setup")
-                        || q.contains("estudio") || q.contains("audio") || q.contains("gaming");
-                boolean homeIntent = q.contains("hogar") || q.contains("cocina") || q.contains("freidora");
+                boolean techIntent = combined.contains("pc") || combined.contains("escritorio") || combined.contains("setup")
+                        || combined.contains("estudio") || combined.contains("audio") || combined.contains("gaming")
+                        || combined.contains("perifer") || combined.contains("perifér") || combined.contains("tecnolog");
+                boolean homeIntent = combined.contains("hogar") || combined.contains("cocina") || combined.contains("freidora")
+                        || combined.contains("electrodom");
+                boolean foodIntent = combined.contains("mercado") || combined.contains("alimento") || combined.contains("nutella");
 
                 List<SearchService.ComparedOffer> prioritized = candidates.stream()
                         .filter(o -> {
                             String cat = o.attributes().getOrDefault("categoria", "").toLowerCase();
+                            String title = o.title().toLowerCase();
                             if (techIntent) {
-                                return cat.contains("audio") || cat.contains("periféricos") || cat.contains("accesorios");
+                                return cat.contains("audio") || cat.contains("perifér") || cat.contains("perifer")
+                                        || cat.contains("accesorio") || title.contains("mouse") || title.contains("audífono")
+                                        || title.contains("audifono") || title.contains("hub") || title.contains("usb")
+                                        || title.contains("sony") || title.contains("logitech");
                             }
                             if (homeIntent) {
-                                return cat.contains("hogar") || cat.contains("alimentos");
+                                return cat.contains("hogar") || title.contains("freidora") || title.contains("horno");
                             }
-                            return q.isBlank() || o.title().toLowerCase().contains(q) || cat.contains(q);
+                            if (foodIntent) {
+                                return cat.contains("alimento") || title.contains("nutella");
+                            }
+                            if (!"general".equals(requestedCategory) && !requestedCategory.isBlank()) {
+                                return cat.contains(requestedCategory) || title.contains(requestedCategory);
+                            }
+                            return q.isBlank() || title.contains(q) || cat.contains(q);
                         })
                         .toList();
 
-                List<SearchService.ComparedOffer> pool = prioritized.isEmpty() ? candidates : prioritized;
+                boolean specificCategoryRequested = techIntent || homeIntent || foodIntent
+                        || (!"general".equals(requestedCategory) && !requestedCategory.isBlank());
+                List<SearchService.ComparedOffer> pool = prioritized.isEmpty()
+                        ? (specificCategoryRequested ? List.of() : candidates)
+                        : prioritized;
+
                 List<SearchService.ComparedOffer> selected = new java.util.ArrayList<>();
                 long running = 0L;
                 for (var item : pool) {
@@ -253,7 +273,8 @@ public class CatalogAiToolsConfig {
                     }
                 }
                 if (selected.isEmpty()) {
-                    return new ToolResult(name(), false, "Ningún artículo cabe individualmente en ese presupuesto.", List.of());
+                    return new ToolResult(name(), false,
+                            "No encontramos artículos disponibles de esa categoría dentro del presupuesto indicado.", List.of());
                 }
                 String summary = selected.stream()
                         .map(o -> String.format("%s ($%,.0f COP en %s)",

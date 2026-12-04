@@ -1,5 +1,5 @@
 /* =====================================================================
-   SAMP · Componentes de interfaz compartidos (pestañas, favoritos, reveal)
+   SAMP · Componentes de interfaz compartidos (pestañas ARIA, favoritos, reveal)
    ===================================================================== */
 (() => {
   const $ = (s, r = document) => r.querySelector(s);
@@ -10,26 +10,61 @@
   function initSlider(group, selector, indicatorClass) {
     const bar = document.createElement('span');
     bar.className = indicatorClass;
+    bar.setAttribute('role', 'presentation');
+    bar.setAttribute('aria-hidden', 'true');
     group.prepend(bar);
+
     const buttons = $$(selector, group);
+    const isTablist = group.getAttribute('role') === 'tablist';
+
     const place = (btn, instant) => {
+      if (!btn) return;
       if (instant) bar.style.transition = 'none';
       bar.style.width = btn.offsetWidth + 'px';
       bar.style.transform = `translateX(${btn.offsetLeft - (indicatorClass === 'pill' ? 4 : 0)}px)`;
       if (instant) { bar.offsetWidth; bar.style.transition = ''; }
     };
-    buttons.forEach(btn => btn.addEventListener('click', () => {
-      buttons.forEach(x => x.setAttribute('aria-selected', String(x === btn)));
+
+    const activate = (btn, moveFocus = false) => {
+      buttons.forEach(x => {
+        const selected = x === btn;
+        x.setAttribute('aria-selected', String(selected));
+        if (isTablist) x.setAttribute('tabindex', selected ? '0' : '-1');
+      });
       place(btn);
+      if (moveFocus) btn.focus();
       const pane = btn.dataset.show;
       if (pane) {
         const scope = group.closest('[data-tabs-scope]') || document;
         $$('[data-pane]', scope).forEach(p => { p.hidden = p.dataset.pane !== pane; });
+        document.dispatchEvent(new CustomEvent('samp:tabchange', { detail: { pane, scope } }));
       }
-    }));
+    };
+
+    buttons.forEach((btn, idx) => {
+      if (isTablist && !btn.getAttribute('role')) btn.setAttribute('role', 'tab');
+      btn.addEventListener('click', () => activate(btn, false));
+      btn.addEventListener('keydown', e => {
+        if (!isTablist) return;
+        let next = null;
+        if (e.key === 'ArrowRight') next = buttons[(idx + 1) % buttons.length];
+        else if (e.key === 'ArrowLeft') next = buttons[(idx - 1 + buttons.length) % buttons.length];
+        else if (e.key === 'Home') next = buttons[0];
+        else if (e.key === 'End') next = buttons[buttons.length - 1];
+        if (next) {
+          e.preventDefault();
+          activate(next, true);
+        }
+      });
+    });
+
     const active = buttons.find(b => b.getAttribute('aria-selected') === 'true') || buttons[0];
     if (active) {
-      active.setAttribute('aria-selected', 'true');
+      buttons.forEach(x => {
+        const sel = x === active;
+        x.setAttribute('aria-selected', String(sel));
+        if (isTablist) x.setAttribute('tabindex', sel ? '0' : '-1');
+      });
       requestAnimationFrame(() => place(active, true));
     }
     window.addEventListener('resize', () => {
@@ -75,6 +110,7 @@
       const data = await res.json();
       $$(`.fav[data-fav-key="${CSS.escape(groupKey)}"]`).forEach(btn => {
         btn.classList.toggle('on', Boolean(data.saved));
+        btn.setAttribute('aria-pressed', String(Boolean(data.saved)));
       });
       if (window.toast) {
         window.toast(data.saved ? 'Guardado en tus favoritos.' : 'Retirado de tus favoritos.', { icon: 'heart' });
@@ -90,7 +126,7 @@
       entry.target.classList.add('in');
       observer.unobserve(entry.target);
     });
-  }, { rootMargin: '0px 0px -8% 0px' });
+  }, { rootMargin: '0px 0px -4% 0px' });
   $$('.io').forEach(el => REDUCE ? el.classList.add('in') : observer.observe(el));
 
   $$('[data-type]').forEach(inp => {
@@ -113,10 +149,10 @@
     })();
   });
 
+  // Render inmediato del estado real de cada tienda sin retardo artificial ni CLS
   $$('[data-progress]').forEach(box => {
-    const items = $$('.pstore', box);
-    const finish = item => {
-      const failed = item.dataset.fail != null;
+    $$('.pstore', box).forEach(item => {
+      const failed = item.dataset.fail === 'true';
       item.classList.add(failed ? 'fail' : 'done');
       const st = $('.st', item);
       if (st) {
@@ -125,9 +161,7 @@
       }
       const lbl = $('.lbl2', item);
       if (lbl && item.dataset.result) lbl.textContent = item.dataset.result;
-    };
-    if (REDUCE) return items.forEach(finish);
-    items.forEach((p, idx) => setTimeout(() => finish(p), 450 + idx * 280));
+    });
   });
 
   const views = $$('[data-view]');

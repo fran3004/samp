@@ -103,7 +103,7 @@ public class AmazonScraperConnector extends ScrapingStoreConnector {
                     "IN_STOCK",
                     brand,
                     asin.isBlank() ? null : asin,
-                    query.hasGtin() ? query.gtin() : null,
+                    null,
                     DataKind.REAL,
                     imgUrl.isBlank() ? List.of() : List.of(imgUrl),
                     attrs,

@@ -74,7 +74,7 @@ public class TemuScraperConnector extends ScrapingStoreConnector {
                     "IN_STOCK",
                     null,
                     null,
-                    query.hasGtin() ? query.gtin() : null,
+                    null,
                     DataKind.REAL,
                     imgUrl.isBlank() ? List.of() : List.of(imgUrl),
                     Map.of("envio", "Estándar gratis 1-2 semanas"),

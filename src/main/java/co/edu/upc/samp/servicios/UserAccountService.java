@@ -538,14 +538,17 @@ public class UserAccountService {
         if (userPreferenceJpaRepository != null && user.getId() != null) {
             Optional<UserPreference> dbPref = userPreferenceJpaRepository.findById(user.getId());
             if (dbPref.isPresent()) {
-                return new PreferenceView(dbPref.get().getCurrencyCode(), dbPref.get().getLocale(), showDemo);
+                return new PreferenceView(
+                        dbPref.get().getCurrencyCode(),
+                        dbPref.get().getLocale(),
+                        dbPref.get().isShowDemo());
             }
         }
         return memPref != null ? memPref : new PreferenceView("COP", user.getLocale(), true);
     }
 
     /**
-     * Actualiza y persiste las preferencias de moneda e idioma del usuario autenticado.
+     * Actualiza y persiste las preferencias de visualización del usuario autenticado.
      */
     @Transactional
     public PreferenceView updatePreferences(String userEmail, String currencyCode, String locale, boolean showDemo) {
@@ -558,6 +561,7 @@ public class UserAccountService {
                     .orElseGet(() -> new UserPreference(user.getId(), cur, loc));
             pref.setCurrencyCode(cur);
             pref.setLocale(loc);
+            pref.setShowDemo(showDemo);
             userPreferenceJpaRepository.save(pref);
         }
 

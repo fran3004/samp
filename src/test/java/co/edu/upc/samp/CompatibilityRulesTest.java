@@ -94,6 +94,21 @@ class CompatibilityRulesTest {
                 );
     }
 
+    @Test
+    void nonPcCategoriesShouldSkipPcHardwareRules() {
+        List<SearchService.ComparedOffer> homeItems = List.of(
+                offer("Freidora de Aire Ninja 3.8L", 459000, true, Map.of("categoria", "Hogar")),
+                offer("Audífonos Sony WH-1000XM5", 1399000, true, Map.of("categoria", "Audio"))
+        );
+
+        var evaluations = validationService.validate(
+                new CompatibilityRule.BuildProposal("HOGAR", new BigDecimal("2500000"), homeItems));
+
+        assertThat(evaluations.stream().map(CompatibilityRule.RuleEvaluation::code).toList())
+                .containsExactlyInAnyOrder("BUDGET_LIMIT", "UNKNOWN_SHIPPING");
+        assertThat(validationService.isValid(evaluations)).isTrue();
+    }
+
     private SearchService.ComparedOffer offer(String title, long cop, boolean complete, Map<String, String> attrs) {
         Money price = Money.of(cop, "COP");
         return new SearchService.ComparedOffer(

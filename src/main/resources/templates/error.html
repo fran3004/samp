@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Página no encontrada · SAMP', null)}"></head>
+<body data-page="estados">
+
+<th:block th:replace="~{fragments/layout :: navbar('estados')}"></th:block>
+
+<main class="page" id="main-content"><div class="wrap">
+ <div class="empty">
+  <span class="art"><svg class="ic xl" aria-hidden="true"><use href="#i-alert"/></svg></span>
+  <span class="chip bad" th:text="'Error ' + (${status != null ? status : 404})">Error 404</span>
+  <h1 th:text="${status == 403} ? 'No tienes permiso para ver esta sección' : (${status == 500} ? 'Ocurrió un inconveniente temporal' : 'No encontramos la página que buscas')">No encontramos la página que buscas</h1>
+  <p th:text="${status == 403} ? 'Esta sección es exclusiva para administradores o requiere iniciar sesión con otra cuenta.' : 'Es posible que el enlace haya cambiado o ya no esté disponible. Puedes volver al inicio o explorar el catálogo.'">Es posible que el enlace haya cambiado o ya no esté disponible.</p>
+  <div class="row wrapf" style="--g:10px;justify-content:center">
+   <a class="btn btn-p" th:href="@{/}">Volver al inicio</a>
+   <a class="btn btn-s" th:href="@{/resultados}">Explorar catálogo</a>
+  </div>
+ </div>
+</div></main>
+
+<th:block th:replace="~{fragments/layout :: footer(null, 'estados')}"></th:block>
+</body></html>

@@ -235,6 +235,61 @@ class ConnectorWireMockTest {
     }
 
     @Test
+    void scrapersNeverInheritQueriedGtinOntoUnverifiedSearchResults() {
+        stubPermissiveRobots();
+        String aliHtml = """
+                <!DOCTYPE html>
+                <html><body>
+                <script>
+                window._dida_config_._init_data_ = {
+                  "data": {
+                    "root": {
+                      "fields": {
+                        "mods": {
+                          "itemList": {
+                            "content": [
+                              {
+                                "productId": "100500999111",
+                                "title": {"displayTitle": "Crema hidratante facial generica"},
+                                "prices": {
+                                  "salePrice": {
+                                    "minPrice": 35000,
+                                    "currencyCode": "COP"
+                                  }
+                                },
+                                "image": {
+                                  "imgUrl": "//ae01.alicdn.com/kf/S999.jpg"
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  }
+                };
+                </script>
+                </body></html>
+                """;
+        wireMock.stubFor(get(urlPathEqualTo("/w/wholesale-gtin.html"))
+                .willReturn(aResponse()
+                        .withStatus(200)
+                        .withHeader("Content-Type", "text/html; charset=UTF-8")
+                        .withBody(aliHtml)));
+
+        AliExpressScraperConnector connector = new AliExpressScraperConnector(new RobotsPolicy(), TEST_UA) {
+            @Override
+            protected String buildSearchUrl(SearchQuery query) {
+                return wireMock.baseUrl() + "/w/wholesale-gtin.html";
+            }
+        };
+
+        List<RawOffer> offers = connector.search(SearchQuery.byGtin("3017620422003"));
+        assertEquals(1, offers.size());
+        assertEquals(null, offers.get(0).gtin());
+    }
+
+    @Test
     void robotsTxtDisallowBlocksRequestWithoutHittingSearchEndpoint() {
         wireMock.stubFor(get(urlPathEqualTo("/robots.txt"))
                 .willReturn(aResponse()

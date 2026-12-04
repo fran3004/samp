@@ -3,8 +3,8 @@
 **SAMP** es una plataforma web pensada para **facilitar la búsqueda y compra de productos desde un solo lugar** en **Colombia**, evitando explorar tienda por tienda. Reúne ofertas de **5 tiendas** (**Mercado Libre**, **Amazon**, **Falabella**, **AliExpress** y **Temu**), calcula el **precio total transparente** (producto + envío + impuestos, sin inventar costos desconocidos), ofrece **historial de precios de 30 días** con recomendación *Comprar / Esperar*, un **asistente de IA conversacional con armador por presupuesto validado por 10 reglas de compatibilidad**, y un **panel administrativo con ingesta paralela en vivo**.
 
 - **Aplicación en producción (Render):** https://samp-web-in9u.onrender.com
-- **Salud del servicio (Actuator):** https://samp-web-in9u.onrender.com/actuator/health
-- **Documentación OpenAPI / Swagger UI:** https://samp-web-in9u.onrender.com/swagger-ui.html
+- **Salud del servicio (Actuator público):** https://samp-web-in9u.onrender.com/actuator/health
+- **Documentación OpenAPI / Swagger UI (requiere sesión `ADMIN`):** https://samp-web-in9u.onrender.com/swagger-ui.html
 
 ---
 
@@ -14,7 +14,7 @@
 |---|---|
 | **Lenguaje y Build** | Java 25 LTS (`Temurin 25`), Maven Wrapper (`./mvnw`) |
 | **Framework** | Spring Boot `3.5.16` (Web, Security, Data JPA, Validation, Actuator, Cache, Thymeleaf) |
-| **Base de datos** | PostgreSQL 17 + `pgvector` (Supabase `us-east-1` en producción / Docker Compose local), Hibernate `ddl-auto: validate`, Flyway (`V1`–`V5`, 52 tablas) |
+| **Base de datos** | PostgreSQL 17 + `pgvector` (Supabase `us-east-1` en producción / Docker Compose local), Hibernate `ddl-auto: validate`, Flyway (`V1`–`V6`, 52 tablas) |
 | **Persistencia Consola** | Archivos JSON con **Gson** y `ArrayList` (`--spring.profiles.active=consola`) |
 | **Ingesta y Scraping** | Jsoup `1.18.3`, Resilience4j `2.3.0` (`RateLimiter`), respeto estricto de `robots.txt` (sin evasión de captchas ni bloqueos), respaldo transparente `DEMO` |
 | **IA** | `AiProvider` intercambiable: **Google Gemini API** (`gemini-3.1-flash-lite`) y **`MockAiProvider`** determinístico + 10 herramientas de solo lectura + guardrails |
@@ -132,26 +132,28 @@ Todas las variables se configuran en `.env` (local, ignorado por git) o en el pa
 | `SAMP_AI_MODEL` | `gemini-3.1-flash-lite` | Modelo Gemini para el asistente conversacional y armador. |
 | `GEMINI_API_KEY` | *(vacía)* | Clave de Google AI Studio. Si está vacía, SAMP cae automáticamente a `MockAiProvider`. |
 | `PORT` / `SERVER_PORT` | `8080` | Puerto HTTP (`PORT` tiene prioridad para compatibilidad automática con Render). |
-| `SAMP_DEFAULT_CURRENCY` | `COP` | Moneda por defecto (`COP` o `USD`). |
-| `SAMP_DEFAULT_LOCALE` | `es-CO` | Idioma/localización por defecto (`es-CO` o `en-US`). |
+| `SAMP_DEFAULT_CURRENCY` | `COP` | Moneda fija de visualización (`COP`, pesos colombianos). |
+| `SAMP_DEFAULT_LOCALE` | `es-CO` | Idioma fijo de visualización (`es-CO`, español Colombia). |
 | `SAMP_THYMELEAF_CACHE` | `false` | Caché de plantillas Thymeleaf (`true` en producción en `render.yaml`). |
+| `SAMP_COOKIE_SECURE` | `false` | Marca `Secure` en cookies de sesión (`true` obligatorio en producción HTTPS en `render.yaml`). |
+| `SAMP_SHOW_DEMO_CREDENTIALS` | `false` | Muestra la tarjeta de cuentas de demostración en `/entrar` solo en desarrollo local (`false` en producción). |
 | `SAMP_DATA_DIR` | `./data-json` | Directorio de archivos JSON para el perfil `consola`. |
 
 ---
 
-## Cuentas de prueba precargadas
+## Cuentas de prueba locales
 
-Las cuentas iniciales se siembran con contraseñas cifradas en **BCrypt** tanto en PostgreSQL (`V5__seed_demo_catalog_users_history.sql`) como en modo local/consola (`users.json`):
+Las cuentas iniciales se siembran con contraseñas cifradas en **BCrypt** en PostgreSQL (`V5__seed_demo_catalog_users_history.sql`) y en modo local/consola (`users.json`). En producción (`/entrar`), la caja de credenciales permanece oculta por defecto (`SAMP_SHOW_DEMO_CREDENTIALS=false`) y las contraseñas deben rotarse en Supabase.
 
-| Rol | Correo | Contraseña | Permisos principales |
+| Rol | Correo | Contraseña (solo desarrollo local) | Permisos principales |
 |---|---|---|---|
-| **ADMIN** (+ `REGISTERED`) | `admin@samp.co` | `AdminSamp2026!` | Todo lo de usuario registrado + panel `/admin` (tiendas, conectores, ingesta en vivo con barra de progreso, usuarios, proveedor de IA en caliente). |
-| **REGISTERED** | `comprador@samp.co` | `Comprador2026!` | Cuenta personal `/cuenta`: favoritos, alertas de precio con notificaciones internas, armados guardados y preferencias de moneda/idioma. |
-| **Público (sin sesión)** | — | — | Búsqueda unificada en 5 tiendas, ficha de producto con historial 30 días y asistente IA (`/asistente`). También puede crear su propia cuenta en `/registro` o desde la consola. |
+| **ADMIN** (+ `REGISTERED`) | `admin@samp.co` | `AdminSamp2026!` | Todo lo de usuario registrado + panel `/admin` (tiendas, conectores, ingesta en vivo con barra de progreso, usuarios, proveedor de IA en caliente) + Swagger/Actuator restringidos. |
+| **REGISTERED** | `comprador@samp.co` | `Comprador2026!` | Cuenta personal `/cuenta`: favoritos, alertas de precio con notificaciones internas, listas guardadas y preferencia de datos de ejemplo (`show_demo`). |
+| **Público (sin sesión)** | — | — | Búsqueda unificada en 5 tiendas, ficha de producto con historial 30 días y asistente IA (`/asistente`). También puede crear su propia cuenta en `/entrar` (pestaña Crear cuenta) o desde la consola. |
 
 ---
 
-## Pruebas automatizadas (44 pruebas en 12 suites)
+## Pruebas automatizadas (51 pruebas en 12 suites)
 
 Ejecuta toda la suite de verificación con:
 ```powershell

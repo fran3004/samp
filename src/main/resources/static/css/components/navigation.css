@@ -1,8 +1,9 @@
 /* =====================================================================
    SAMP · Barra superior, mega menú, overlays, toasts, tooltips y footer
    ===================================================================== */
-.live { background: var(--night); color: #C9D6E4; font-size: 13px; height: 36px; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 0 16px; white-space: nowrap; overflow: hidden; }
+.live { background: var(--night); color: #C9D6E4; font-size: 13px; min-height: 36px; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 6px 16px; text-align: center; }
 .live b { color: #fff; font-weight: 700; }
+.live-short { display: none; }
 
 .nav { position: sticky; top: 0; z-index: 40; background: rgba(255, 255, 255, .86); backdrop-filter: saturate(1.6) blur(16px); -webkit-backdrop-filter: saturate(1.6) blur(16px); border-bottom: 1px solid transparent; transition: border-color var(--t) ease, box-shadow var(--t) var(--ease); }
 .nav.s { border-color: var(--line); box-shadow: 0 6px 24px -12px rgba(11, 23, 38, .18); }
@@ -89,8 +90,9 @@
 /* Footer */
 .foot { background: var(--night); color: #AFBDCD; padding: 80px 0 40px; font-size: 15px; }
 .foot .cols { display: grid; grid-template-columns: 1.5fr repeat(4, 1fr); gap: 40px; }
-.foot h4 { color: #fff; font-size: 15px; margin-bottom: 16px; }
-.foot li { padding: 5px 0; }
+.foot h3, .foot h4 { color: #fff; font-size: 15px; margin-bottom: 14px; font-family: var(--f-disp); }
+.foot li { padding: 2px 0; }
+.foot li a { display: inline-flex; align-items: center; min-height: 28px; padding: 2px 0; }
 .foot li a:hover { color: #fff; }
 .foot .logo { color: #fff; }
 .foot .logo small { color: #7F92A8; }
@@ -111,7 +113,9 @@
   .logo { font-size: 20px; }
   .logo svg { width: 28px; height: 28px; }
   .logo small { display: none; }
-  .live { font-size: 12px; justify-content: flex-start; }
+  .live { font-size: 12px; justify-content: center; }
+  .live-full { display: none; }
+  .live-short { display: inline; }
   .foot { padding: 56px 0 120px; }
   .foot .cols { grid-template-columns: 1fr 1fr; gap: 32px; }
   .foot .cols > :first-child { grid-column: 1/-1; }

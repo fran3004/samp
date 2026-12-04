@@ -37,13 +37,13 @@
   --demo: #3B3F86;
   --demo-50: #ECEEFA;
 
-  /* Monogramas de las 5 tiendas de Colombia */
-  --s-meli: #2A6FDB;
-  --s-amazon: #C26A00;
-  --s-temu: #D9531E;
-  --s-falabella: #2E7D32;
-  --s-ali: #C62828;
-  --s-demo: #6E4A9E;
+  /* Monogramas de las 5 tiendas de Colombia (contraste >= 4.5:1 con texto blanco) */
+  --s-meli: #1E5BB8;
+  --s-amazon: #9E5400;
+  --s-temu: #B83D0E;
+  --s-falabella: #256B29;
+  --s-ali: #B71C1C;
+  --s-demo: #5A3B85;
 
   /* Forma y sombras */
   --r-xs: 8px;

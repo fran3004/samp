@@ -24,10 +24,15 @@
 .lrow .pr { text-align: right; }
 .lrow .pr b { display: block; font: 800 24px var(--f-disp); }
 
+.fil-mob-bar { display: none; }
+.fil-dh { display: none; }
 @media (max-width: 1100px) { .grid { --c: 2; } }
 @media (max-width: 900px) {
-  .lay { grid-template-columns: 1fr; }
-  .fil { position: static; }
+  .lay { grid-template-columns: 1fr; gap: 16px; }
+  .fil-mob-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+  .fil { position: fixed; top: 0; bottom: 0; left: 0; z-index: 90; width: min(340px, 88vw); background: #fff; padding: 20px; overflow-y: auto; box-shadow: var(--sh-3); transform: translateX(-100%); transition: transform .36s var(--ease-drawer); }
+  .fil.open { transform: none; }
+  .fil-dh { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
   .lrow { grid-template-columns: 88px 1fr; }
   .lrow .pr { grid-column: 1/-1; text-align: left; }
 }

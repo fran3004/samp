@@ -36,3 +36,7 @@ services:
         value: "true"
       - key: SAMP_DB_POOL_SIZE
         value: "5"
+      - key: SAMP_COOKIE_SECURE
+        value: "true"
+      - key: SAMP_SHOW_DEMO_CREDENTIALS
+        value: "false"

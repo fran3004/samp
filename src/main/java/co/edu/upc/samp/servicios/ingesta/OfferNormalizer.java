@@ -255,7 +255,10 @@ public class OfferNormalizer {
     private Product resolveOrCreateCanonicalProduct(RawOffer raw) {
         Product existing = null;
         if (raw.gtin() != null && !raw.gtin().isBlank()) {
-            existing = productJpaRepository.findByIdentifierValue(raw.gtin().trim()).orElse(null);
+            Product candidate = productJpaRepository.findByIdentifierValue(raw.gtin().trim()).orElse(null);
+            if (candidate != null && (raw.dataKind() == DataKind.DEMO || titlesShareRelevantSignal(candidate.getName(), raw.title()))) {
+                existing = candidate;
+            }
         }
         if (existing == null) {
             existing = productJpaRepository.findByNameContainingIgnoreCaseOrderByNameAsc(raw.title())
@@ -299,5 +302,24 @@ public class OfferNormalizer {
             }
         }
         return productJpaRepository.save(created);
+    }
+
+    private boolean titlesShareRelevantSignal(String canonicalTitle, String candidateTitle) {
+        if (canonicalTitle == null || candidateTitle == null) {
+            return false;
+        }
+        String normA = canonicalTitle.toLowerCase().replaceAll("[^a-z0-9áéíóúñ\\s]", " ");
+        String normB = candidateTitle.toLowerCase().replaceAll("[^a-z0-9áéíóúñ\\s]", " ");
+        java.util.Set<String> tokensA = java.util.Arrays.stream(normA.split("\\s+"))
+                .filter(t -> t.length() >= 4)
+                .collect(java.util.stream.Collectors.toSet());
+        if (tokensA.isEmpty()) {
+            return false;
+        }
+        long overlap = java.util.Arrays.stream(normB.split("\\s+"))
+                .filter(t -> t.length() >= 4 && tokensA.contains(t))
+                .distinct()
+                .count();
+        return overlap >= 1;
     }
 }

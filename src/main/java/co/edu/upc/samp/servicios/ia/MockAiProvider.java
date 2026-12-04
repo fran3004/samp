@@ -63,14 +63,19 @@ public class MockAiProvider implements AiProvider {
         if (request.toolEvidence() == null || request.toolEvidence().isEmpty()) {
             answer.append("No encontré productos coincidentes en las 5 tiendas para «")
                     .append(request.userMessage())
-                    .append("». Intenta con un nombre más general, una marca o un código GTIN.");
+                    .append("». Intenta con un nombre más general, una marca o un código de producto.");
         } else {
             String summary = request.toolEvidence().stream()
                     .filter(AiTool.ToolResult::success)
-                    .map(r -> "- " + r.summary())
+                    .map(r -> "• " + r.summary().replace(" -> ", ": ").replace(" | ", "\n  • "))
                     .collect(Collectors.joining("\n"));
+            if (summary.isBlank()) {
+                summary = request.toolEvidence().stream()
+                        .map(r -> "• " + r.summary())
+                        .collect(Collectors.joining("\n"));
+            }
             answer.append(summary);
-            answer.append("\n\nNota de transparencia: los valores marcados como DEMO corresponden al catálogo de respaldo y los costos de envío o impuestos desconocidos nunca se asumen como cero.");
+            answer.append("\n\nNota de transparencia: los datos marcados como «Datos de ejemplo» son de referencia, y los costos de envío o impuestos desconocidos nunca se asumen como cero.");
         }
         return answer.toString();
     }

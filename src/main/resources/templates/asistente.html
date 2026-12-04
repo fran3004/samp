@@ -1,44 +1,47 @@
 <!doctype html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head('Asistente y Armador IA · SAMP', 'asistente')}"></head>
+<head th:replace="~{fragments/layout :: head('Asistente de compras IA · SAMP', 'asistente')}"></head>
 <body data-page="ia">
 
 <th:block th:replace="~{fragments/layout :: navbar('ia')}"></th:block>
 
-<div class="app">
- <aside class="side" aria-label="Modos y ejemplos">
-  <a class="btn btn-n block" th:href="@{/asistente}"><svg class="ic sm"><use href="#i-plus"/></svg>Nueva consulta</a>
-  <div class="mhead" style="padding-left:6px;margin-top:8px">Modos de uso</div>
-  <a class="conv" th:href="@{/asistente(modo='CHAT')}" th:attr="aria-current=${mode == 'CHAT'} ? 'page' : 'false'"><b>Consultar catálogo</b><small>Precios, tiendas y comprar/esperar</small></a>
-  <a class="conv" th:href="@{/asistente(modo='BUILD',categoria='GENERAL',presupuesto=2000000)}" th:attr="aria-current=${mode == 'BUILD'} ? 'page' : 'false'"><b>Armar lista o setup</b><small>Cualquier categoría con presupuesto</small></a>
-  <a class="conv" th:href="@{/asistente(modo='BUILD',categoria='HOGAR',presupuesto=1000000)}"><b>Kit hogar inteligente</b><small>Presupuesto $ 1.000.000 COP</small></a>
-  <a class="conv" th:href="@{/asistente(modo='BUILD',categoria='PC',presupuesto=2500000)}"><b>Setup escritorio / PC</b><small>Con validación de compatibilidad</small></a>
-  <div style="margin-top:auto" class="banner info"><svg class="ic"><use href="#i-shield"/></svg><span style="font-size:13px">Solo lectura sobre el catálogo de SAMP. No procesa pagos ni inventa precios.</span></div>
+<main class="app" id="main-content">
+ <aside class="side" id="ai-side" aria-label="Modos y ejemplos">
+  <div class="side-dh">
+   <b class="disp" style="font-size:18px">Modos de uso</b>
+   <button type="button" class="ibtn sm" data-close aria-label="Cerrar modos"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </div>
+  <a class="btn btn-n block" th:href="@{/asistente}"><svg class="ic sm" aria-hidden="true"><use href="#i-plus"/></svg>Nueva consulta</a>
+  <div class="mhead" style="padding-left:6px;margin-top:8px">Atajos rápidos</div>
+  <a class="conv" th:href="@{/asistente(modo='CHAT')}" th:attr="aria-current=${mode == 'CHAT'} ? 'page' : 'false'"><b>Consultar catálogo</b><small>Precios en COP y momento de compra</small></a>
+  <a class="conv" th:href="@{/asistente(modo='BUILD',categoria='GENERAL',presupuesto=2000000)}" th:attr="aria-current=${mode == 'BUILD'} ? 'page' : 'false'"><b>Armar lista con presupuesto</b><small>Cualquier categoría en pesos</small></a>
+  <a class="conv" th:href="@{/asistente(modo='BUILD',categoria='HOGAR',presupuesto=1000000)}"><b>Kit de hogar y cocina</b><small>Presupuesto $ 1.000.000 COP</small></a>
+  <a class="conv" th:href="@{/asistente(modo='BUILD',categoria='AUDIO',presupuesto=1600000)}"><b>Equipo de audio y periféricos</b><small>Presupuesto $ 1.600.000 COP</small></a>
+  <div style="margin-top:auto" class="banner info"><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg><span style="font-size:13px">Solo consulta precios del catálogo SAMP. No procesa pagos ni inventa precios.</span></div>
  </aside>
 
- <section class="chat" aria-label="Conversación IA">
+ <section class="chat" aria-label="Conversación con el asistente IA">
   <div class="modebar">
-   <span class="chip teal"><svg class="ic"><use href="#i-spark"/></svg>Asistente IA SAMP</span>
-   <select id="ai-mode" class="input" style="width:auto;height:38px;font-size:13px;font-weight:700" aria-label="Modo">
-    <option value="CHAT" th:selected="${mode == 'CHAT'}">Modo Consulta de productos</option>
-    <option value="BUILD" th:selected="${mode == 'BUILD'}">Modo Armar lista / setup</option>
+   <button type="button" class="btn btn-q sm btn-modes-mob" data-drawer="ai-side"><svg class="ic sm" aria-hidden="true"><use href="#i-menu"/></svg>Modos</button>
+   <h1 class="ai-title"><svg class="ic sm" aria-hidden="true"><use href="#i-spark"/></svg>Asistente IA</h1>
+   <select id="ai-mode" class="input" style="width:auto;height:38px;font-size:13px;font-weight:700" aria-label="Modo del asistente">
+    <option value="CHAT" th:selected="${mode == 'CHAT'}">Consultar productos</option>
+    <option value="BUILD" th:selected="${mode == 'BUILD'}">Armar lista con presupuesto</option>
    </select>
-   <input id="ai-cat" class="input" style="width:150px;height:38px;font-size:13px" th:value="${category}" placeholder="Categoría (libre)" aria-label="Categoría">
-   <input id="ai-budget" type="number" class="input num" style="width:170px;height:38px;font-size:13px" th:value="${budgetCop}" placeholder="Presupuesto COP" aria-label="Presupuesto COP">
+   <input id="ai-cat" class="input" style="width:140px;height:38px;font-size:13px" th:value="${category}" placeholder="Categoría" aria-label="Categoría">
+   <input id="ai-budget" type="number" class="input num" style="width:155px;height:38px;font-size:13px" th:value="${budgetCop}" placeholder="Presupuesto COP" aria-label="Presupuesto en pesos colombianos">
+   <button th:if="${isAuthenticated}" type="button" class="btn btn-s sm btn-save-top" data-modal="m-save-build"><svg class="ic sm" aria-hidden="true"><use href="#i-heart"/></svg>Guardar lista</button>
+   <a th:if="${!isAuthenticated}" class="btn btn-s sm btn-save-top" th:href="@{/entrar}">Guardar lista</a>
   </div>
 
-  <div class="msgs" id="msgs">
-   <div class="m u"><div class="bub" th:text="${initialQuestion}">Pregunta</div></div>
+  <div class="msgs" id="msgs" th:attr="data-auto-prompt=${autoPrompt}">
    <div class="m a">
-    <span class="av"><svg class="ic"><use href="#i-spark"/></svg></span>
+    <span class="av"><svg class="ic" aria-hidden="true"><use href="#i-spark"/></svg></span>
     <div class="body">
-     <div class="tools">
-      <span class="tc" th:each="toolName : ${initialReply.toolsInvoked()}" th:text="${toolName + ' ✓'}">tool</span>
-     </div>
-     <div class="txt" th:text="${initialReply.answer()}">Respuesta</div>
+     <div class="txt">¡Hola! Soy el asistente de compras de SAMP. Puedo ayudarte a encontrar el mejor total en pesos colombianos entre las 5 tiendas, decirte si conviene comprar hoy o esperar, o armar una lista que se ajuste a tu presupuesto. ¿Qué estás buscando hoy?</div>
      <div class="val">
-      <svg class="ic sm"><use href="#i-shield"/></svg>
-      <span th:text="'Validado (' + ${initialReply.providerUsed()} + ' · ' + ${initialReply.modelUsed()} + ' · ' + ${initialReply.latencyMs()} + ' ms)'">Validado</span>
+      <svg class="ic sm" aria-hidden="true"><use href="#i-shield"/></svg>
+      <span>Precios verificados con el catálogo de SAMP</span>
      </div>
     </div>
    </div>
@@ -52,38 +55,56 @@
     <button type="button" data-prompt="¿Qué tiendas están activas en Colombia y cómo envían?">Ver las 5 tiendas</button>
    </div>
    <form class="box" id="ai-form">
-    <textarea id="ai-input" rows="1" placeholder="Pregunta por cualquier producto o describe qué quieres armar con tu presupuesto" aria-label="Mensaje"></textarea>
-    <button class="send" type="submit" aria-label="Enviar"><svg class="ic"><use href="#i-send"/></svg></button>
+    <textarea id="ai-input" rows="1" placeholder="Pregunta o pide una lista en COP" aria-label="Escribe tu mensaje"></textarea>
+    <button class="send" type="submit" aria-label="Enviar mensaje"><svg class="ic" aria-hidden="true"><use href="#i-send"/></svg></button>
    </form>
-   <p class="disc">El asistente solo lee datos de SAMP mediante 10 herramientas de solo lectura y señala siempre si los datos son REAL o DEMO.</p>
+   <p class="disc">El asistente consulta únicamente datos de SAMP en COP y aclara siempre si son datos reales o de ejemplo.</p>
   </div>
  </section>
 
- <aside class="ctx" aria-label="Herramientas y modelo">
-  <h4>10 herramientas de solo lectura</h4>
-  <ul class="tl">
-   <li th:each="t : ${availableTools}"><span class="sdot ok"></span><code th:text="${t.name()}">tool</code></li>
-  </ul>
-  <h4>Proveedor activo</h4>
-  <div class="panel" style="padding:14px;display:grid;gap:8px;font-size:13px">
-   <div class="row between"><span class="mut">Proveedor</span><b id="ctx-prov" th:text="${initialReply.providerUsed()}">mock</b></div>
-   <div class="row between"><span class="mut">Modelo</span><b class="mono" id="ctx-mod" th:text="${initialReply.modelUsed()}">samp-mock-v1</b></div>
-   <div class="row between"><span class="mut">Herramientas</span><b>10 de 10</b></div>
-  </div>
-  <h4>Guardrails activos</h4>
-  <p class="hint">Bloqueo de inyección de prompts, redacción de correos/teléfonos (preservando códigos GTIN) y verificación de salida contra el catálogo antes de responder.</p>
-  <h4>Guardar armado</h4>
-  <form th:if="${isAuthenticated}" th:action="@{/armados/guardar}" method="post" class="panel" style="padding:14px;display:grid;gap:10px">
-   <input class="input" id="save-name" name="name" placeholder="Nombre del armado" value="Mi configuración SAMP" required style="height:36px;font-size:13px">
-   <input type="hidden" id="save-cat" name="category" th:value="${category}">
-   <input type="hidden" id="save-budget" name="budget" th:value="${budgetCop != null ? budgetCop : 2000000}">
+ <aside class="ctx" aria-label="Guardar lista y transparencia">
+  <h2>Guardar lista</h2>
+  <form th:if="${isAuthenticated}" th:action="@{/armados/guardar}" method="post" class="panel js-save-build-form" style="padding:14px;display:grid;gap:10px">
+   <label for="save-name" class="sr">Nombre de la lista</label>
+   <input class="input" id="save-name" name="name" placeholder="Nombre de tu lista" value="Mi lista SAMP" required style="height:38px;font-size:13px">
+   <input type="hidden" name="category" th:value="${category}">
+   <input type="hidden" name="budget" th:value="${budgetCop != null ? budgetCop : 2000000}">
    <input type="hidden" name="currency" value="COP">
-   <input type="hidden" id="save-purpose" name="purpose" th:value="${initialQuestion}">
+   <input type="hidden" name="purpose" th:value="${autoPrompt}">
    <button class="btn btn-p sm block" type="submit">Guardar en mi cuenta</button>
   </form>
-  <a th:if="${!isAuthenticated}" class="btn btn-s sm block" th:href="@{/entrar}">Inicia sesión para guardar armados</a>
+  <a th:if="${!isAuthenticated}" class="btn btn-s sm block" th:href="@{/entrar}">Inicia sesión para guardar listas</a>
+
+  <h2>Transparencia</h2>
+  <div class="panel" style="padding:14px;display:grid;gap:8px;font-size:13px">
+   <div class="row between"><span class="mut">Motor activo</span><b id="ctx-prov" th:text="${aiProviderName == 'gemini'} ? 'Google Gemini' : 'Modo local de respaldo'">Modo local</b></div>
+   <div class="row between"><span class="mut">Moneda</span><b>COP</b></div>
+   <div class="row between"><span class="mut">Consultas</span><b>Solo lectura</b></div>
+  </div>
+
+  <h2>Protección activa</h2>
+  <p class="hint">Cuidamos tus datos personales ocultando correos o teléfonos y verificamos los montos citados contra el catálogo antes de responder.</p>
  </aside>
+</main>
+
+<!-- Modal universal para guardar lista (accesible en móvil, tableta y escritorio) -->
+<div class="modal" id="m-save-build" role="dialog" aria-modal="true" aria-labelledby="msb-t" aria-hidden="true" th:if="${isAuthenticated}">
+ <div class="mh"><div><h2 id="msb-t" style="font-size:22px">Guardar lista en tu cuenta</h2><p class="mut" style="font-size:14px;margin-top:4px">Se guardarán los productos recomendados en tu consulta actual.</p></div><button class="ibtn" type="button" data-close aria-label="Cerrar"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+ <form th:action="@{/armados/guardar}" method="post" class="js-save-build-form">
+  <div class="mb stack-v" style="--g:14px">
+   <div class="field">
+    <label for="save-name-modal">Nombre de la lista</label>
+    <input class="input" id="save-name-modal" name="name" value="Mi lista SAMP" required placeholder="Ej. Kit oficina junio">
+   </div>
+   <input type="hidden" name="category" th:value="${category}">
+   <input type="hidden" name="budget" th:value="${budgetCop != null ? budgetCop : 2000000}">
+   <input type="hidden" name="currency" value="COP">
+   <input type="hidden" name="purpose" th:value="${autoPrompt}">
+  </div>
+  <div class="mf"><button class="btn btn-q" type="button" data-close>Cancelar</button><button class="btn btn-p" type="submit">Guardar en mi cuenta</button></div>
+ </form>
 </div>
 
+<th:block th:replace="~{fragments/layout :: tabbar('ia')}"></th:block>
 <th:block th:replace="~{fragments/layout :: scripts('asistente')}"></th:block>
 </body></html>

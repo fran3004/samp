@@ -168,6 +168,78 @@ public class SearchService {
             boolean stale,
             Map<String, String> attributes
     ) {
+        public String formattedOriginalPrice() {
+            return formatMoneyHuman(originalPrice);
+        }
+
+        public String formattedShipping() {
+            if (!shippingKnown || shippingCost == null) {
+                return "Desconocido";
+            }
+            return shippingCost.isZero() ? "Gratis" : formatMoneyHuman(shippingCost);
+        }
+
+        public String formattedTax() {
+            if (!taxKnown || taxAmount == null) {
+                return "Desconocidos";
+            }
+            return taxAmount.isZero() ? "Incluidos" : formatMoneyHuman(taxAmount);
+        }
+
+        public String availabilityLabel() {
+            if (availability == null || availability.isBlank()) {
+                return "Consultar en tienda";
+            }
+            return switch (availability.trim().toUpperCase()) {
+                case "IN_STOCK" -> "Disponible";
+                case "LOW_STOCK" -> "Pocas unidades";
+                case "OUT_OF_STOCK" -> "Agotado";
+                default -> availability;
+            };
+        }
+
+        public String dataKindLabel() {
+            return dataKind == DataKind.REAL ? "Dato real" : "Datos de ejemplo";
+        }
+
+        public String storeColorCss() {
+            return switch (storeCode == null ? "" : storeCode.toUpperCase()) {
+                case "MERCADOLIBRE_CO" -> "--c:var(--s-meli)";
+                case "AMAZON_CO" -> "--c:var(--s-amazon)";
+                case "TEMU_CO" -> "--c:var(--s-temu)";
+                case "FALABELLA_CO" -> "--c:var(--s-falabella)";
+                case "ALIEXPRESS_CO" -> "--c:var(--s-ali)";
+                default -> "--c:var(--s-demo)";
+            };
+        }
+
+        public String storeInitials() {
+            return switch (storeCode == null ? "" : storeCode.toUpperCase()) {
+                case "MERCADOLIBRE_CO" -> "ML";
+                case "AMAZON_CO" -> "AM";
+                case "TEMU_CO" -> "TE";
+                case "FALABELLA_CO" -> "FA";
+                case "ALIEXPRESS_CO" -> "AL";
+                default -> storeName != null && storeName.length() >= 2
+                        ? storeName.substring(0, 2).toUpperCase()
+                        : "TI";
+            };
+        }
+
+        private static String formatMoneyHuman(Money money) {
+            if (money == null) {
+                return "";
+            }
+            java.text.DecimalFormatSymbols syms = new java.text.DecimalFormatSymbols(java.util.Locale.forLanguageTag("es-CO"));
+            syms.setGroupingSeparator('.');
+            syms.setDecimalSeparator(',');
+            if ("USD".equalsIgnoreCase(money.getCurrency())) {
+                java.text.DecimalFormat df = new java.text.DecimalFormat("#,##0.00", syms);
+                return "US$ " + df.format(money.getAmount());
+            }
+            java.text.DecimalFormat df = new java.text.DecimalFormat("#,##0", syms);
+            return "$ " + df.format(money.getAmount()) + " " + money.getCurrency();
+        }
     }
 
     /**
@@ -234,19 +306,43 @@ public class SearchService {
         List<RawOffer> allRaw = new ArrayList<>();
         List<StoreQueryStatus> statuses = new ArrayList<>();
 
-        try (ExecutorService executor = Executors.newFixedThreadPool(Math.max(1, scrapingConnectors.size()))) {
-            List<CompletableFuture<StoreResult>> futures = scrapingConnectors.stream()
-                    .map(connector -> CompletableFuture.supplyAsync(() -> querySingleStore(connector, safeQuery, allowLive), executor))
-                    .toList();
+        if (!allowLive && databaseCatalogService != null && databaseCatalogService.isDatabaseActive()) {
+            Map<String, List<RawOffer>> byStore = databaseCatalogService.findAllOffersGroupedByStore(safeQuery);
+            for (ScrapingStoreConnector connector : scrapingConnectors) {
+                String code = connector.storeCode();
+                String name = friendlyStoreName(code);
+                if (!isStoreActive(code)) {
+                    DataKind kind = storeDataKindOverrides.getOrDefault(code.toUpperCase(), DataKind.DEMO);
+                    statuses.add(new StoreQueryStatus(code, name, kind, kind == DataKind.DEMO, 0,
+                            "Tienda pausada temporalmente."));
+                    continue;
+                }
+                List<RawOffer> dbOffers = byStore.getOrDefault(code.toUpperCase(), List.of());
+                DataKind overrideKind = storeDataKindOverrides.get(code.toUpperCase());
+                DataKind kind = overrideKind != null
+                        ? overrideKind
+                        : (dbOffers.isEmpty() ? DataKind.DEMO : dbOffers.getFirst().dataKind());
+                String note = dbOffers.isEmpty()
+                        ? "Sin coincidencias en esta tienda."
+                        : (kind == DataKind.REAL ? "Precios verificados de tienda." : "Catálogo de ejemplo verificado.");
+                allRaw.addAll(dbOffers);
+                statuses.add(new StoreQueryStatus(code, name, kind, kind == DataKind.DEMO, dbOffers.size(), note));
+            }
+        } else {
+            try (ExecutorService executor = Executors.newFixedThreadPool(Math.max(1, scrapingConnectors.size()))) {
+                List<CompletableFuture<StoreResult>> futures = scrapingConnectors.stream()
+                        .map(connector -> CompletableFuture.supplyAsync(() -> querySingleStore(connector, safeQuery, allowLive), executor))
+                        .toList();
 
-            for (CompletableFuture<StoreResult> future : futures) {
-                try {
-                    StoreResult result = future.get(9, TimeUnit.SECONDS);
-                    allRaw.addAll(result.offers());
-                    statuses.add(result.status());
-                } catch (Exception e) {
-                    statuses.add(new StoreQueryStatus("UNKNOWN", "Tienda", DataKind.DEMO, true, 0,
-                            "Tiempo de espera agotado al consultar la tienda."));
+                for (CompletableFuture<StoreResult> future : futures) {
+                    try {
+                        StoreResult result = future.get(9, TimeUnit.SECONDS);
+                        allRaw.addAll(result.offers());
+                        statuses.add(result.status());
+                    } catch (Exception e) {
+                        statuses.add(new StoreQueryStatus("UNKNOWN", "Tienda", DataKind.DEMO, true, 0,
+                                "Tiempo de espera agotado al consultar la tienda."));
+                    }
                 }
             }
         }
@@ -273,7 +369,7 @@ public class SearchService {
      * @return grupo encontrado o {@code null}
      */
     public ProductComparisonGroup findGroupByKey(String groupKey, String targetCurrency) {
-        SearchResponse response = search(new SearchQuery("", "", "", targetCurrency, 50), false);
+        SearchResponse response = search(new SearchQuery("", "", "", targetCurrency, 30), false);
         return response.groups().stream()
                 .filter(g -> g.groupKey().equalsIgnoreCase(groupKey)
                         || (g.gtin() != null && g.gtin().equalsIgnoreCase(groupKey)))

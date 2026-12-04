@@ -51,12 +51,15 @@ select.input {
 .seg button[aria-selected=true] { color: var(--ink); }
 .seg .pill { position: absolute; top: 4px; bottom: 4px; border-radius: var(--pill); background: #fff; box-shadow: var(--sh-1); z-index: 0; transition: transform var(--t) var(--ease-io), width var(--t) var(--ease-io); }
 
-.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); position: relative; overflow-x: auto; scrollbar-width: none; }
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); position: relative; overflow-x: auto; scrollbar-width: none; -webkit-mask-image: linear-gradient(90deg, #000 0, #000 92%, transparent 100%); mask-image: linear-gradient(90deg, #000 0, #000 92%, transparent 100%); padding-right: 24px; }
 .tabs button { height: 52px; padding: 0 18px; font: 700 16px var(--f-disp); color: var(--mut); transition: color var(--t-fast); white-space: nowrap; display: flex; align-items: center; gap: 8px; }
 .tabs button[aria-selected=true] { color: var(--ink); }
 .tabs button .chip { height: 22px; padding: 0 8px; font-size: 12px; }
 .tabs .bar { position: absolute; bottom: -1px; height: 3px; border-radius: 3px 3px 0 0; background: var(--act); transition: transform var(--t) var(--ease-io), width var(--t) var(--ease-io); }
 
+@media (min-width: 901px) {
+  .tabs { -webkit-mask-image: none; mask-image: none; padding-right: 0; }
+}
 @media (max-width: 900px) {
   .seg { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
 }

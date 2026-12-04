@@ -59,6 +59,7 @@ public class GlobalViewModelAdvice {
             model.addAttribute("currentUserInitials", "VI");
             model.addAttribute("preferredCurrency", "COP");
             model.addAttribute("preferredLocale", "es-CO");
+            model.addAttribute("showDemoPreference", true);
             model.addAttribute("favoriteKeys", Set.of());
             model.addAttribute("unreadNotificationsCount", 0L);
             return;
@@ -81,8 +82,9 @@ public class GlobalViewModelAdvice {
         model.addAttribute("currentUserName", displayName);
         model.addAttribute("currentUserEmail", email);
         model.addAttribute("currentUserInitials", computeInitials(displayName));
-        model.addAttribute("preferredCurrency", prefs.currencyCode());
-        model.addAttribute("preferredLocale", prefs.locale());
+        model.addAttribute("preferredCurrency", "COP");
+        model.addAttribute("preferredLocale", "es-CO");
+        model.addAttribute("showDemoPreference", prefs.showDemo());
         model.addAttribute("favoriteKeys", favKeys);
         model.addAttribute("unreadNotificationsCount", unread);
     }

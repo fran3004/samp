@@ -7,6 +7,8 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
+import org.springframework.security.web.header.writers.StaticHeadersWriter;
 
 /**
  * Configuración de seguridad web de SAMP con control de acceso por roles:
@@ -38,16 +40,36 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
                 .csrf(csrf -> csrf.ignoringRequestMatchers("/api/ai/**", "/api/search/**"))
+                .headers(headers -> headers
+                        .contentSecurityPolicy(csp -> csp.policyDirectives(
+                                "default-src 'self'; "
+                                        + "script-src 'self'; "
+                                        + "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+                                        + "font-src 'self' https://fonts.gstatic.com; "
+                                        + "img-src 'self' https: data:; "
+                                        + "connect-src 'self'; "
+                                        + "frame-ancestors 'none'; "
+                                        + "base-uri 'self'; "
+                                        + "form-action 'self'"
+                        ))
+                        .referrerPolicy(ref -> ref.policy(
+                                ReferrerPolicyHeaderWriter.ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
+                        .addHeaderWriter(new StaticHeadersWriter(
+                                "Permissions-Policy", "camera=(), microphone=(), geolocation=()"))
+                )
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(
                                 "/", "/index", "/resultados", "/producto/**",
-                                "/asistente", "/armador-pc", "/estados", "/menus", "/sistema",
-                                "/entrar", "/registro",
-                                "/api/search/**", "/api/ai/**", "/api/health",
+                                "/asistente", "/estados",
+                                "/entrar", "/registro", "/error",
+                                "/api/search/**", "/api/ai/**", "/api/health", "/api/rates/**",
                                 "/assets/**", "/css/**", "/js/**", "/images/**",
-                                "/actuator/health", "/v3/api-docs/**", "/swagger-ui/**"
+                                "/actuator/health", "/actuator/health/**"
                         ).permitAll()
-                        .requestMatchers("/admin/**", "/api/admin/**").hasRole("ADMIN")
+                        .requestMatchers(
+                                "/admin/**", "/api/admin/**",
+                                "/actuator/**", "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**"
+                        ).hasRole("ADMIN")
                         .requestMatchers(
                                 "/cuenta/**", "/favoritos/**", "/alertas/**",
                                 "/notificaciones/**", "/armados/**",

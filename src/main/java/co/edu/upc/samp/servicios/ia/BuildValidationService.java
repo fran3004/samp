@@ -26,18 +26,53 @@ public class BuildValidationService {
         this.rules = rules;
     }
 
+    private static final java.util.Set<String> PC_ONLY_RULE_CODES = java.util.Set.of(
+            "CPU_MB_SOCKET", "RAM_MB_TYPE", "CASE_MB_FORMFACTOR",
+            "GPU_CASE_LENGTH", "COOLER_CASE_HEIGHT", "PSU_POWER_MARGIN",
+            "STORAGE_SLOTS", "BALANCE_PERFORMANCE"
+    );
+
+    private static final java.util.Set<String> PC_HARDWARE_ATTRS = java.util.Set.of(
+            "socket", "memory_type", "mb_form_factor", "case_max_form_factor",
+            "gpu_length_mm", "case_max_gpu_mm", "cooler_height_mm", "case_max_cooler_mm",
+            "psu_watts", "tdp_watts", "storage_interface", "storage_slots_available", "cpu_tier", "gpu_tier"
+    );
+
     /**
-     * Ejecuta todas las reglas de validación sobre una propuesta de armado.
+     * Ejecuta las reglas de validación aplicables a la categoría de la propuesta.
+     * Las reglas específicas de hardware PC solo se aplican cuando la categoría es PC
+     * o existen componentes con atributos técnicos de computador, evitando falsos positivos
+     * sobre categorías generales (hogar, audio, alimentos, accesorios).
      *
      * @param proposal configuración a validar
-     * @return lista de resultados por regla
+     * @return lista de resultados por regla aplicable
      */
     public List<CompatibilityRule.RuleEvaluation> validate(CompatibilityRule.BuildProposal proposal) {
+        boolean applyPcRules = isPcBuild(proposal);
         List<CompatibilityRule.RuleEvaluation> results = new ArrayList<>();
         for (CompatibilityRule rule : rules) {
+            if (!applyPcRules && PC_ONLY_RULE_CODES.contains(rule.code())) {
+                continue;
+            }
             results.add(rule.check(proposal));
         }
         return results;
+    }
+
+    private boolean isPcBuild(CompatibilityRule.BuildProposal proposal) {
+        if (proposal == null) {
+            return false;
+        }
+        String cat = proposal.category() == null ? "" : proposal.category().trim().toUpperCase();
+        if ("PC".equals(cat) || cat.contains("COMPUTADOR") || cat.contains("TORRE") || cat.contains("HARDWARE")) {
+            return true;
+        }
+        if (proposal.items() == null) {
+            return false;
+        }
+        return proposal.items().stream()
+                .anyMatch(item -> item.attributes() != null
+                        && item.attributes().keySet().stream().anyMatch(PC_HARDWARE_ATTRS::contains));
     }
 
     /**

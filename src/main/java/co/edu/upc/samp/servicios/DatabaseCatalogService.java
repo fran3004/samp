@@ -95,6 +95,32 @@ public class DatabaseCatalogService {
     }
 
     /**
+     * Consulta en lote todas las ofertas vigentes de Supabase agrupadas por código de tienda,
+     * evitando múltiples escaneos completos y consultas N+1 de imágenes.
+     *
+     * @param query consulta por texto o GTIN
+     * @return mapa {@code storeCode -> List<RawOffer>}
+     */
+    public Map<String, List<RawOffer>> findAllOffersGroupedByStore(SearchQuery query) {
+        if (!isDatabaseActive()) {
+            return Map.of();
+        }
+        List<Offer> matched = offerJpaRepository.findAllCurrentWithDetailsOrderByFinalPriceRefAsc().stream()
+                .filter(o -> o.getStoreProduct() != null && o.getStoreProduct().isActive() && o.getStoreProduct().getStore() != null)
+                .filter(o -> matchesQuery(o, query))
+                .toList();
+
+        Map<Long, List<String>> imagesBySpId = loadImagesBatch(matched);
+        Map<String, List<RawOffer>> grouped = new java.util.LinkedHashMap<>();
+        for (Offer offer : matched) {
+            String code = offer.getStoreProduct().getStore().getCode().trim().toUpperCase(Locale.ROOT);
+            grouped.computeIfAbsent(code, k -> new java.util.ArrayList<>())
+                    .add(toRawOffer(offer, imagesBySpId.get(offer.getStoreProduct().getId())));
+        }
+        return grouped;
+    }
+
+    /**
      * Consulta las ofertas vigentes almacenadas en Supabase para una tienda y consulta dadas.
      *
      * @param storeCode código de tienda (ej. {@code MERCADOLIBRE_CO})
@@ -106,12 +132,7 @@ public class DatabaseCatalogService {
             return List.of();
         }
         String normalizedCode = storeCode == null ? "" : storeCode.trim().toUpperCase(Locale.ROOT);
-        return offerJpaRepository.findByCurrentTrueOrderByFinalPriceRefAsc().stream()
-                .filter(o -> o.getStoreProduct() != null && o.getStoreProduct().isActive() && o.getStoreProduct().getStore() != null)
-                .filter(o -> o.getStoreProduct().getStore().getCode().equalsIgnoreCase(normalizedCode))
-                .filter(o -> matchesQuery(o, query))
-                .map(this::toRawOffer)
-                .toList();
+        return findAllOffersGroupedByStore(query).getOrDefault(normalizedCode, List.of());
     }
 
     /**
@@ -199,20 +220,37 @@ public class DatabaseCatalogService {
         return true;
     }
 
-    private RawOffer toRawOffer(Offer offer) {
+    private Map<Long, List<String>> loadImagesBatch(List<Offer> offers) {
+        if (storeProductImageJpaRepository == null || offers.isEmpty()) {
+            return Map.of();
+        }
+        List<Long> spIds = offers.stream()
+                .map(o -> o.getStoreProduct().getId())
+                .filter(java.util.Objects::nonNull)
+                .distinct()
+                .toList();
+        if (spIds.isEmpty()) {
+            return Map.of();
+        }
+        Map<Long, List<String>> bySp = new java.util.HashMap<>();
+        for (StoreProductImage img : storeProductImageJpaRepository.findByStoreProductIdInOrderByStoreProductIdAscPositionAsc(spIds)) {
+            String url = img.getUrl();
+            if (url != null && (url.startsWith("http://") || url.startsWith("https://"))) {
+                bySp.computeIfAbsent(img.getStoreProduct().getId(), k -> new java.util.ArrayList<>()).add(url);
+            }
+        }
+        return bySp;
+    }
+
+    private RawOffer toRawOffer(Offer offer, List<String> prefetchedImages) {
         StoreProduct sp = offer.getStoreProduct();
         Store store = sp.getStore();
         Product product = sp.getProduct();
         String brand = product != null && product.getBrand() != null ? product.getBrand().getName() : null;
         String model = product != null ? product.getModel() : null;
+        String categoryName = product != null && product.getCategory() != null ? product.getCategory().getName() : "General";
         String gtin = extractGtin(sp, product);
-        List<String> images = List.of();
-        if (storeProductImageJpaRepository != null && sp.getId() != null) {
-            images = storeProductImageJpaRepository.findByStoreProductIdOrderByPositionAsc(sp.getId()).stream()
-                    .map(StoreProductImage::getUrl)
-                    .filter(u -> u != null && (u.startsWith("http://") || u.startsWith("https://")))
-                    .toList();
-        }
+        List<String> images = prefetchedImages != null ? prefetchedImages : List.of();
         if (images.isEmpty() && product != null) {
             images = product.getImages().stream()
                     .sorted(Comparator.comparingInt(ProductImage::getPosition))
@@ -220,6 +258,10 @@ public class DatabaseCatalogService {
                     .filter(u -> u != null && (u.startsWith("http://") || u.startsWith("https://")))
                     .toList();
         }
+
+        Map<String, String> attrs = new java.util.LinkedHashMap<>();
+        attrs.put("categoria", categoryName);
+        attrs.put("fuente", store.getDataKind() == co.edu.upc.samp.entidades.DataKind.REAL ? "Catálogo en vivo" : "Catálogo de ejemplo");
 
         return new RawOffer(
                 store.getCode(),
@@ -238,7 +280,7 @@ public class DatabaseCatalogService {
                 gtin,
                 store.getDataKind(),
                 images,
-                Map.of("fuente", "Supabase PostgreSQL"),
+                attrs,
                 offer.getCheckedAt()
         );
     }
